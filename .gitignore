@@ -1,9 +1,35 @@
+# Python
 __pycache__/
 *.pyc
-.pytest_cache/
-instance/
-*.db
-.env
+*.pyo
+*.pyd
+
+# Виртуальные окружения
 venv/
 env/
+.venv/
+
+# Тесты и кеши
+.pytest_cache/
+.coverage
+htmlcov/
+
+# База данных и локальные данные
+instance/
+*.db
+*.sqlite3
+*.db-journal
+
+# Секреты
+.env
+.env.local
+
+# Редакторы и IDE
+.idea/
+.vscode/
+*.swp
 .DS_Store
+Thumbs.db
+
+# Логи
+*.log
