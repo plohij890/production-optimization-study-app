@@ -150,8 +150,15 @@ tr:hover { background: var(--bg-secondary); }
 .mt-20 { margin-top: 20px; }
 .mb-20 { margin-bottom: 20px; }
 
-.resource-row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
-.resource-row input { max-width: 200px; }
-.resource-row .remove-res { background: var(--bg); color: var(--text-muted);
-                            border: 1px solid var(--border); padding: 8px 12px; }
-.resource-row .remove-res:hover { background: #DC2626; color: white; }
+.product-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+}
+.product-grid h4 { margin: 0 0 8px; }
+
+.resource-table td { vertical-align: top; }
+.resource-table th { vertical-align: bottom; }
+.resource-table input { max-width: 160px; }
+
+.actions { display: flex; gap: 10px; margin-bottom: 20px; }

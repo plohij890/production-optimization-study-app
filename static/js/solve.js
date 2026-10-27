@@ -72,7 +72,7 @@ function restoreFromSession() {
         const method = run.method || 'simplex';
 
         if (typeof saveTaskCoeffs === 'function') {
-            saveTaskCoeffs(coeffs, { mode: 'expert' });
+            saveTaskCoeffs(coeffs);
         }
 
         selectMethod(method);

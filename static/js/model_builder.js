@@ -1,68 +1,27 @@
-let currentCoeffs = null;
-
-function resourceRowTemplate(name, unit, available, usage1, usage2) {
-    return `
-        <div class="resource-row">
-            <input type="text" class="res-name" value="${name}"
-                   placeholder="Название ресурса">
-            <input type="number" class="res-avail" value="${available}">
-            <input type="text" class="res-unit" value="${unit}"
-                   placeholder="ед. изм.">
-            <input type="number" class="res-u1" value="${usage1}" step="0.01"
-                   placeholder="расход на продукт 1">
-            <input type="number" class="res-u2" value="${usage2}" step="0.01"
-                   placeholder="расход на продукт 2">
-            <button type="button" class="remove-res">✕</button>
-        </div>
-    `;
-}
-
-function addResourceRow(name = '', unit = '', available = '', usage1 = '', usage2 = '') {
-    const container = document.getElementById('resources');
-    if (!container) return;
-    container.insertAdjacentHTML(
-        'beforeend',
-        resourceRowTemplate(name, unit, available, usage1, usage2)
-    );
-}
-
-function getInputMode() {
-    const checked = document.querySelector('input[name="mode"]:checked');
-    return checked ? checked.value : 'human';
-}
-
-function toggleMode() {
-    const mode = getInputMode();
-    const humanForm = document.getElementById('human-form');
-    const expertForm = document.getElementById('expert-form');
-    const buildBtn = document.getElementById('build-btn');
-
-    if (humanForm) humanForm.style.display = mode === 'human' ? 'block' : 'none';
-    if (expertForm) expertForm.style.display = mode === 'expert' ? 'block' : 'none';
-    if (buildBtn) buildBtn.style.display = mode === 'human' ? 'inline-block' : 'none';
-
-    if (mode === 'expert') {
-        const preview = document.getElementById('model-preview');
-        if (preview) preview.innerHTML = '';
-    }
-}
-
 function collectHumanData() {
-    const rows = Array.from(document.querySelectorAll('#resources .resource-row'));
-    const resources = rows.map(row => ({
-        name: row.querySelector('.res-name').value,
-        unit: row.querySelector('.res-unit').value,
-        available: parseFloat(row.querySelector('.res-avail').value),
-        usage1: parseFloat(row.querySelector('.res-u1').value),
-        usage2: parseFloat(row.querySelector('.res-u2').value)
-    }));
+    const value = id => parseFloat(document.getElementById(id).value);
 
     return {
-        product1_name: document.getElementById('p1-name').value,
-        product2_name: document.getElementById('p2-name').value,
-        c1: parseFloat(document.getElementById('h-c1').value),
-        c2: parseFloat(document.getElementById('h-c2').value),
-        resources
+        product1_name: 'корпус усилителя',
+        product2_name: 'корпус приёмника',
+        c1: value('h-c1'),
+        c2: value('h-c2'),
+        resources: [
+            {
+                name: 'Время работы оборудования',
+                unit: 'ч',
+                available: value('res-0-avail'),
+                usage1: value('res-0-u1'),
+                usage2: value('res-0-u2')
+            },
+            {
+                name: 'Специальный материал',
+                unit: 'кг',
+                available: value('res-1-avail'),
+                usage1: value('res-1-u1'),
+                usage2: value('res-1-u2')
+            }
+        ]
     };
 }
 
@@ -72,10 +31,12 @@ function renderModelPreview(latex, modelText) {
 
     const tex = '\\begin{gathered}' + latex.split('\n').join(' \\\\ ') + '\\end{gathered}';
     element.innerHTML =
+        '<div class="card">' +
         '<h4>Построенная модель</h4>' +
         '<div id="model-latex">\\[' + tex + '\\]</div>' +
         '<pre>' + (modelText || '') + '</pre>' +
-        '<p>Коэффициенты построены. Нажмите «Перейти к решению».</p>';
+        '<p>Модель построена. Нажмите «Перейти к решению».</p>' +
+        '</div>';
 
     const target = document.getElementById('model-latex');
     if (window.MathJax && MathJax.typesetPromise && target) {
@@ -85,6 +46,13 @@ function renderModelPreview(latex, modelText) {
 
 async function buildModel() {
     const human = collectHumanData();
+    const numbers = [human.c1, human.c2]
+        .concat(human.resources.flatMap(item => [item.available, item.usage1, item.usage2]));
+
+    if (numbers.some(value => !Number.isFinite(value))) {
+        alert('Заполните все числовые поля корректными числами.');
+        return null;
+    }
 
     try {
         const response = await fetch('/api/model/build', {
@@ -99,13 +67,9 @@ async function buildModel() {
             return null;
         }
 
-        currentCoeffs = data.coeffs;
         renderModelPreview(data.latex, data.model_text);
-
-        if (typeof saveTaskCoeffs === 'function') {
-            saveTaskCoeffs(data.coeffs, { mode: 'human', human });
-        }
-        return currentCoeffs;
+        saveTaskCoeffs(data.coeffs, { human });
+        return data.coeffs;
     } catch (error) {
         console.error(error);
         alert('Ошибка построения модели: ' + error.message);
@@ -114,30 +78,6 @@ async function buildModel() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-    const resources = document.getElementById('resources');
-    if (resources) {
-        addResourceRow('время работы оборудования', 'ч', 24, 0.02, 0.04);
-        addResourceRow('специальный материал', 'кг', 160, 0.1, 0.4);
-
-        resources.addEventListener('click', event => {
-            if (event.target.classList.contains('remove-res')) {
-                const row = event.target.closest('.resource-row');
-                if (row) row.remove();
-            }
-        });
-    }
-
-    document.querySelectorAll('input[name="mode"]').forEach(radio => {
-        radio.addEventListener('change', toggleMode);
-    });
-
-    const addButton = document.getElementById('add-resource');
-    if (addButton) {
-        addButton.addEventListener('click', () => addResourceRow('', '', '', '', ''));
-    }
-
     const buildButton = document.getElementById('build-btn');
     if (buildButton) buildButton.addEventListener('click', buildModel);
-
-    toggleMode();
 });

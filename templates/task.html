@@ -6,48 +6,82 @@
 {% endblock %}
 
 {% block content %}
-<h1>Постановка задачи</h1>
+<h1>Исходные данные задачи</h1>
+<p class="text-muted">Заполните числовые параметры. Названия продукции и ресурсов
+   фиксированы — меняются только числа.</p>
 
-<div id="input-mode">
-    <label>
-        <input type="radio" name="mode" value="human" checked>
-        Простой ввод (понятные данные)
-    </label>
-    <label>
-        <input type="radio" name="mode" value="expert">
-        Профессиональный ввод (математическая модель)
-    </label>
+<div class="card">
+    <h3>Продукция</h3>
+    <p class="text-muted">
+        x1 — количество корпусов усилителей за день,<br>
+        x2 — количество корпусов приёмников за день.
+    </p>
+
+    <div class="product-grid">
+        <div>
+            <h4>Корпус усилителя (x1)</h4>
+            <label>Прибыль за единицу, ден.ед.:
+                <input type="number" id="h-c1" value="1" min="0" step="0.01">
+            </label>
+            <p class="text-muted">Прибыль от производства и продажи одного корпуса усилителя.</p>
+        </div>
+        <div>
+            <h4>Корпус приёмника (x2)</h4>
+            <label>Прибыль за единицу, ден.ед.:
+                <input type="number" id="h-c2" value="3" min="0" step="0.01">
+            </label>
+            <p class="text-muted">Прибыль от производства и продажи одного корпуса приёмника.</p>
+        </div>
+    </div>
 </div>
 
-<div id="human-form" class="card">
-    <fieldset>
-        <legend>Продукты</legend>
-        <label>Продукт 1: <input type="text" id="p1-name" value="усилитель"></label>
-        <label>Доход за 1 шт: <input type="number" id="h-c1" value="1"> ден.ед.</label>
-        <label>Продукт 2: <input type="text" id="p2-name" value="приёмник"></label>
-        <label>Доход за 1 шт: <input type="number" id="h-c2" value="3"> ден.ед.</label>
-        <p class="text-muted">Доход — прибыль от производства и продажи одной единицы продукта.</p>
-    </fieldset>
+<div class="card">
+    <h3>Ресурсы</h3>
+    <p class="text-muted">Для каждого ресурса укажите запас на день и расход
+       на один корпус каждого вида.</p>
 
-    <fieldset>
-        <legend>Ресурсы</legend>
-        <p class="text-muted">Для каждого ресурса укажите доступный объём и расход
-           на единицу каждого продукта.</p>
-        <div id="resources"></div>
-        <button type="button" id="add-resource">+ Добавить ресурс</button>
-    </fieldset>
+    <table class="resource-table">
+        <thead>
+            <tr>
+                <th>Ресурс</th>
+                <th>Запас на день</th>
+                <th>Расход на корпус усилителя</th>
+                <th>Расход на корпус приёмника</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>
+                    <strong>Время работы оборудования</strong><br>
+                    <span class="text-muted">часы</span>
+                </td>
+                <td><input type="number" id="res-0-avail" value="24" min="0" step="0.01"
+                           aria-label="Запас времени работы оборудования, часы"></td>
+                <td><input type="number" id="res-0-u1" value="0.02" min="0" step="0.01"
+                           aria-label="Расход времени на корпус усилителя"></td>
+                <td><input type="number" id="res-0-u2" value="0.04" min="0" step="0.01"
+                           aria-label="Расход времени на корпус приёмника"></td>
+            </tr>
+            <tr>
+                <td>
+                    <strong>Специальный материал</strong><br>
+                    <span class="text-muted">килограммы</span>
+                </td>
+                <td><input type="number" id="res-1-avail" value="160" min="0" step="0.01"
+                           aria-label="Запас специального материала, килограммы"></td>
+                <td><input type="number" id="res-1-u1" value="0.1" min="0" step="0.01"
+                           aria-label="Расход материала на корпус усилителя"></td>
+                <td><input type="number" id="res-1-u2" value="0.4" min="0" step="0.01"
+                           aria-label="Расход материала на корпус приёмника"></td>
+            </tr>
+        </tbody>
+    </table>
 </div>
 
-<div id="expert-form" class="card" style="display:none">
-    <h3>Целевая функция</h3>
-    <label>Доход за единицу продукта 1 (c1): <input type="number" id="c1" value="1"></label>
-    <label>Доход за единицу продукта 2 (c2): <input type="number" id="c2" value="3"></label>
-    <p class="text-muted">Ограничения берутся по умолчанию:
-       0.02·x1 + 0.04·x2 ≤ 24 и 0.1·x1 + 0.4·x2 ≤ 160.</p>
+<div class="actions">
+    <button type="button" id="build-btn">Построить модель</button>
+    <button type="button" id="go-solve-btn">Перейти к решению →</button>
 </div>
-
-<button type="button" id="build-btn">Построить модель</button>
-<button type="button" id="go-solve-btn">Перейти к решению →</button>
 
 <div id="model-preview"></div>
 {% endblock %}
