@@ -37,6 +37,12 @@ def test_solve_grid_bad_h(auth_client):
     res = auth_client.post('/api/solve/grid', json={'coeffs': {'c1': 1, 'c2': 3}, 'h': -1})
     assert res.status_code == 400
 
+
+def test_solve_grid_too_small_step(auth_client):
+    res = auth_client.post('/api/solve/grid', json={'coeffs': {'c1': 1, 'c2': 3}, 'h': 0.01})
+    assert res.status_code == 400
+    assert 'Слишком мелкий шаг' in res.json['error']
+
 def test_solve_hooke_success(auth_client):
     res = auth_client.post('/api/solve/hooke', json={'coeffs': {'c1': 1, 'c2': 3}, 'h0': 100})
     assert res.status_code == 200

@@ -7,26 +7,8 @@ function clearSimplexUi() {
     if (controls) controls.style.display = 'none';
 }
 
-function getMethod() {
-    const element = document.getElementById('method-current');
-    return element ? element.value : 'simplex';
-}
-
 function selectMethod(method) {
-    const element = document.getElementById('method-current');
-    if (element) element.value = method;
-    document.querySelectorAll('.tabs .tab').forEach(tab => {
-        tab.classList.toggle('active', tab.dataset.method === method);
-    });
-    updateMethodParams();
-}
-
-function updateMethodParams() {
-    const method = getMethod();
-    document.getElementById('grid-params').style.display = method === 'grid' ? 'block' : 'none';
-    document.getElementById('hooke-params').style.display = method === 'hooke' ? 'block' : 'none';
-    const simplexParams = document.getElementById('simplex-params');
-    if (simplexParams) simplexParams.style.display = method === 'simplex' ? 'block' : 'none';
+    setMethod(method);
     if (method !== 'simplex') clearSimplexUi();
 }
 
@@ -115,23 +97,7 @@ async function solve() {
         return;
     }
 
-    let data;
-    if (method === 'grid') {
-        data = { coeffs, h: parseFloat(document.getElementById('h').value) };
-    } else if (method === 'hooke') {
-        data = {
-            coeffs,
-            x0: [
-                parseFloat(document.getElementById('x1_0').value),
-                parseFloat(document.getElementById('x2_0').value)
-            ],
-            h0: parseFloat(document.getElementById('h0').value),
-            alpha: parseFloat(document.getElementById('alpha').value),
-            eps: parseFloat(document.getElementById('eps').value)
-        };
-    } else {
-        data = { coeffs };
-    }
+    const data = { coeffs, ...collectMethodParams(method) };
 
     const response = await fetch(`/api/solve/${method}`, {
         method: 'POST',
@@ -189,11 +155,11 @@ async function exportRun(format) {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-    document.querySelectorAll('.tabs .tab').forEach(tab => {
-        tab.addEventListener('click', () => selectMethod(tab.dataset.method));
+    document.addEventListener('methodchange', () => {
+        if (getMethod() !== 'simplex') clearSimplexUi();
     });
 
+    initMethodTabs();
     restoreFromSession();
     renderTaskSummary(loadTaskCoeffs());
-    updateMethodParams();
 });

@@ -66,12 +66,18 @@ def run_method(method, coeffs, data=None):
     """Запускает метод оптимизации и возвращает результат вместе с его параметрами."""
     data = data or {}
     if method == 'grid':
-        h, ranges, compact = validate_grid_params(
-            data.get('grid_params') or {'h': 10}, coeffs['constraints'])
+        grid_params = data.get('grid_params')
+        if grid_params is None:
+            grid_params = {'h': data.get('h', 10)}
+        h, ranges, compact = validate_grid_params(grid_params, coeffs['constraints'])
         result = solve_grid(coeffs, h, ranges, compact)
         return result, {'h': h, 'ranges': ranges, 'compact': compact}
     if method == 'hooke':
-        x0, h0, alpha, eps = validate_hooke_params(data.get('hooke_params') or {})
+        hooke_params = data.get('hooke_params')
+        if hooke_params is None:
+            hooke_params = {key: data[key] for key in ('x0', 'h0', 'alpha', 'eps')
+                            if key in data}
+        x0, h0, alpha, eps = validate_hooke_params(hooke_params)
         result = solve_hooke(coeffs, x0, h0, alpha, eps)
         return result, {'x0': x0, 'h0': h0, 'alpha': alpha, 'eps': eps}
     if method == 'simplex':

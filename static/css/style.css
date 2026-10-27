@@ -86,6 +86,7 @@ button, .btn {
     transition: background 0.15s;
 }
 button:hover, .btn:hover { background: var(--accent-hover); }
+button:disabled { opacity: 0.6; cursor: progress; }
 .btn-secondary {
     background: var(--bg);
     color: var(--text);
@@ -94,6 +95,20 @@ button:hover, .btn:hover { background: var(--accent-hover); }
 .btn-secondary:hover { background: var(--bg-secondary); }
 .btn-danger { background: #DC2626; }
 .btn-danger:hover { background: #B91C1C; }
+
+fieldset {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin: 0 0 16px;
+}
+legend { padding: 0 6px; font-weight: 600; }
+input[type="range"] {
+    width: 100%;
+    max-width: 400px;
+    vertical-align: middle;
+    accent-color: var(--accent);
+}
 
 table { width: 100%; border-collapse: collapse; margin: 16px 0; }
 th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); }

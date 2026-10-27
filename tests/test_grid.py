@@ -18,3 +18,13 @@ def test_grid_dynamic_range():
     constraints_big = [{"a1": 0.02, "a2": 0.04, "b": 1000}]
     ranges_big = compute_ranges(constraints_big)
     assert ranges_big['x1'][1] > ranges['x1'][1]
+
+
+def test_grid_trace_is_sampled_but_optimum_is_exact():
+    coeffs = {"c1": 1.0, "c2": 1.0, "constraints": []}
+    result = solve_grid(coeffs, 1.0, ((0, 200), (0, 200)))
+
+    assert result['evaluations'] == 201 * 201
+    assert result['best_point'] == [200.0, 200.0]
+    assert result['best_value'] == 400.0
+    assert len(result['trace']['all_points']) <= 5000
