@@ -1,14 +1,13 @@
 import pytest
 import uuid
 from app import create_app
+from config import TestingConfig
 from models import User
 from extensions import db
 
 @pytest.fixture
 def client():
-    app = create_app()
-    app.config['TESTING'] = True
-    app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///:memory:'
+    app = create_app(TestingConfig)
     with app.test_client() as client:
         with app.app_context():
             db.create_all()
@@ -16,9 +15,7 @@ def client():
 
 @pytest.fixture
 def auth_client():
-    app = create_app()
-    app.config['TESTING'] = True
-    app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///:memory:'
+    app = create_app(TestingConfig)
     with app.test_client() as client:
         with app.app_context():
             db.create_all()
@@ -30,6 +27,7 @@ def auth_client():
             client.post('/auth/login', data={'username': unique_user, 'password': 'password'})
         yield client
         with app.app_context():
+            db.session.remove()
             db.drop_all()
 
 def test_index_anonymous(client):

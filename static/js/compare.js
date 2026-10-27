@@ -4,28 +4,6 @@ function selectedMethods() {
     return Array.from(document.querySelectorAll('.method-cb:checked')).map(item => item.value);
 }
 
-function renderCompareTask(coeffs) {
-    const element = document.getElementById('task-summary');
-    if (!element) return;
-
-    if (!coeffs) {
-        element.innerHTML = '<h3>Текущая задача</h3>'
-            + '<p>Задача не задана. Перейдите на вкладку <a href="/task">Задача</a> '
-            + 'и заполните исходные данные.</p>';
-        return;
-    }
-
-    const constraints = (coeffs.constraints || []).map(item => {
-        const label = item.name ? (item.name + (item.unit ? ', ' + item.unit : '')) : 'ресурс';
-        return `<li>${label}: ${item.a1}·x1 + ${item.a2}·x2 ≤ ${item.b}</li>`;
-    }).join('');
-
-    element.innerHTML = `<h3>Текущая задача</h3>
-        <p>F = ${coeffs.c1}·x1 + ${coeffs.c2}·x2 → max</p>
-        ${constraints ? '<ul>' + constraints + '</ul>' : ''}
-        <p><a href="/task">Изменить задачу</a></p>`;
-}
-
 async function compare() {
     const methods = selectedMethods();
     if (methods.length === 0) {
@@ -103,7 +81,7 @@ async function compare() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-    renderCompareTask(loadTaskCoeffs());
+    renderTaskSummary(loadTaskCoeffs());
     const button = document.getElementById('compare-btn');
     if (button) button.addEventListener('click', compare);
 });

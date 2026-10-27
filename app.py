@@ -12,10 +12,10 @@ from routes.auth import auth_bp
 from routes.main import main_bp
 
 
-def create_app():
+def create_app(config_object=None):
     """Создаёт и настраивает экземпляр приложения."""
     app = Flask(__name__)
-    app.config.from_object(Config)
+    app.config.from_object(config_object or Config)
 
     os.makedirs(app.instance_path, exist_ok=True)
     db.init_app(app)

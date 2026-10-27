@@ -1,8 +1,8 @@
 function renderComparePlot(compareResult, containerId) {
     const styles = {
-        grid: { name: 'Метод сетки', color: 'blue' },
-        hooke: { name: 'Хук-Дживс', color: 'orange' },
-        simplex: { name: 'Симплекс', color: 'purple' }
+        grid: { name: 'Метод сетки', color: PLOT_PALETTE.grid },
+        hooke: { name: 'Хук-Дживс', color: PLOT_PALETTE.hooke },
+        simplex: { name: 'Симплекс', color: PLOT_PALETTE.simplex }
     };
     const comparison = compareResult.comparison || {};
     const coeffs = comparison.coeffs || {};
@@ -31,14 +31,13 @@ function renderComparePlot(compareResult, containerId) {
             mode: 'markers',
             type: 'scatter',
             name: 'Точное решение (симплекс)',
-            marker: { symbol: 'diamond', size: 12, color: 'green' }
+            marker: { symbol: 'diamond', size: 12, color: PLOT_PALETTE.reference }
         });
     }
 
-    Plotly.newPlot(containerId, data, {
-        title: titleParts.length ? `Сравнение методов (${titleParts.join(', ')})` : 'Сравнение методов',
-        xaxis: { title: 'x1' },
-        yaxis: { title: 'x2' },
-        showlegend: true
-    }, { responsive: true });
+    const title = titleParts.length
+        ? `Сравнение методов (${titleParts.join(', ')})`
+        : 'Сравнение методов';
+
+    Plotly.newPlot(containerId, data, plotLayout(title), plotConfig());
 }

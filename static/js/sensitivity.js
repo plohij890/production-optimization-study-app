@@ -124,7 +124,7 @@ document.addEventListener('DOMContentLoaded', () => {
             mode: 'markers',
             type: 'scatter',
             name: 'Базовое решение',
-            marker: { symbol: 'star', size: 18, color: 'blue' }
+            marker: { symbol: 'star', size: 18, color: PLOT_PALETTE.grid }
         });
 
         plotData.push({
@@ -133,15 +133,15 @@ document.addEventListener('DOMContentLoaded', () => {
             mode: 'markers',
             type: 'scatter',
             name: 'После изменения',
-            marker: { symbol: 'star', size: 18, color: 'red' }
+            marker: { symbol: 'star', size: 18, color: PLOT_PALETTE.optimum }
         });
 
-        Plotly.newPlot('plot-comparison', plotData, {
-            title: 'Решение до и после изменения',
-            xaxis: { title: 'x1' },
-            yaxis: { title: 'x2' },
-            showlegend: true
-        }, { responsive: true });
+        Plotly.newPlot(
+            'plot-comparison',
+            plotData,
+            plotLayout('Решение до и после изменения'),
+            plotConfig()
+        );
     }
 
     async function loadHistory() {
@@ -165,4 +165,5 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     loadHistory();
+    renderTaskSummary(loadTaskCoeffs());
 });

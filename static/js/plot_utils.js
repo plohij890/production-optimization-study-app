@@ -1,3 +1,105 @@
+const PLOT_PALETTE = {
+    grid: '#3B82F6',
+    hooke: '#F59E0B',
+    simplex: '#A855F7',
+    reference: '#22C55E',
+    optimum: '#EF4444',
+    regionFill: 'rgba(59,130,246,0.14)',
+    regionLine: 'rgba(59,130,246,0.55)'
+};
+
+function plotTheme() {
+    const styles = getComputedStyle(document.documentElement);
+    const read = (name, fallback) => styles.getPropertyValue(name).trim() || fallback;
+    return {
+        background: read('--bg-secondary', '#F9FAFB'),
+        text: read('--text', '#111827'),
+        border: read('--border', '#E5E7EB'),
+        muted: read('--text-muted', '#6B7280')
+    };
+}
+
+function plotLayout(title) {
+    const theme = plotTheme();
+    return {
+        title: { text: title, font: { color: theme.text } },
+        paper_bgcolor: theme.background,
+        plot_bgcolor: theme.background,
+        font: { color: theme.text },
+        hoverlabel: {
+            bgcolor: theme.background,
+            bordercolor: theme.border,
+            font: { color: theme.text }
+        },
+        legend: { font: { color: theme.text } },
+        xaxis: {
+            title: 'x1',
+            gridcolor: theme.border,
+            zerolinecolor: theme.border,
+            linecolor: theme.border,
+            tickfont: { color: theme.text }
+        },
+        yaxis: {
+            title: 'x2',
+            gridcolor: theme.border,
+            zerolinecolor: theme.border,
+            linecolor: theme.border,
+            tickfont: { color: theme.text }
+        },
+        showlegend: true
+    };
+}
+
+function plotConfig() {
+    return {
+        responsive: true,
+        displaylogo: false,
+        modebar: {
+            bgcolor: 'rgba(0,0,0,0)',
+            color: '#9CA3AF',
+            activecolor: '#2563EB'
+        }
+    };
+}
+
+function applyPlotTheme(element) {
+    if (!element || !element.data || !element.layout) return;
+    const theme = plotTheme();
+
+    const update = {
+        paper_bgcolor: theme.background,
+        plot_bgcolor: theme.background,
+        'font.color': theme.text,
+        'title.font.color': theme.text,
+        'legend.font.color': theme.text,
+        'hoverlabel.bgcolor': theme.background,
+        'hoverlabel.bordercolor': theme.border,
+        'hoverlabel.font.color': theme.text
+    };
+
+    ['xaxis', 'yaxis'].forEach(axis => {
+        update[`${axis}.gridcolor`] = theme.border;
+        update[`${axis}.zerolinecolor`] = theme.border;
+        update[`${axis}.linecolor`] = theme.border;
+        update[`${axis}.title.font.color`] = theme.text;
+        update[`${axis}.tickfont.color`] = theme.text;
+    });
+
+    Plotly.relayout(element, update);
+
+    const constraintIndexes = [];
+    element.data.forEach((trace, index) => {
+        if (trace.meta === 'constraint') constraintIndexes.push(index);
+    });
+    if (constraintIndexes.length) {
+        Plotly.restyle(element, { 'line.color': theme.muted }, constraintIndexes);
+    }
+}
+
+function refreshPlotThemes() {
+    document.querySelectorAll('.js-plotly-plot').forEach(applyPlotTheme);
+}
+
 function plotLineIntersection(line1, line2) {
     const det = line1.a1 * line2.a2 - line2.a1 * line1.a2;
     if (Math.abs(det) < 1e-12) return null;
@@ -42,6 +144,7 @@ function buildFeasibleRegion(constraints) {
 
 function buildConstraintTraces(constraints) {
     const traces = [];
+    const theme = plotTheme();
 
     (constraints || []).forEach((constraint, index) => {
         const a1 = +constraint.a1;
@@ -68,7 +171,8 @@ function buildConstraintTraces(constraints) {
             x, y,
             mode: 'lines',
             name,
-            line: { dash: 'dash', color: 'gray', width: 1 }
+            meta: 'constraint',
+            line: { dash: 'dash', color: theme.muted, width: 1 }
         });
     });
 
@@ -85,9 +189,10 @@ function addFeasibleArea(traces, coeffs) {
             mode: 'lines',
             type: 'scatter',
             name: 'Допустимая область',
+            meta: 'region',
             fill: 'toself',
-            fillcolor: 'rgba(37,99,235,0.10)',
-            line: { color: 'rgba(37,99,235,0.5)', width: 1 }
+            fillcolor: PLOT_PALETTE.regionFill,
+            line: { color: PLOT_PALETTE.regionLine, width: 1 }
         });
     }
     return traces.concat(buildConstraintTraces(constraints));

@@ -10,7 +10,8 @@ function renderHookePlot(result, containerId, coeffs) {
         y: path.map(point => point[1]),
         mode: 'lines+markers',
         name: 'Траектория поиска',
-        marker: { color: 'orange' }
+        line: { color: PLOT_PALETTE.hooke, width: 2 },
+        marker: { color: PLOT_PALETTE.hooke }
     });
 
     data.push({
@@ -18,7 +19,7 @@ function renderHookePlot(result, containerId, coeffs) {
         y: [start[1]],
         mode: 'markers',
         name: 'Старт',
-        marker: { size: 10, color: 'blue' }
+        marker: { size: 10, color: PLOT_PALETTE.grid }
     });
 
     data.push({
@@ -26,13 +27,8 @@ function renderHookePlot(result, containerId, coeffs) {
         y: [result.result_x2],
         mode: 'markers',
         name: 'Оптимум',
-        marker: { symbol: 'star', size: 15, color: 'red' }
+        marker: { symbol: 'star', size: 15, color: PLOT_PALETTE.optimum }
     });
 
-    Plotly.newPlot(containerId, data, {
-        title: 'Траектория Хука-Дживса',
-        xaxis: { title: 'x1' },
-        yaxis: { title: 'x2' },
-        showlegend: true
-    }, { responsive: true });
+    Plotly.newPlot(containerId, data, plotLayout('Траектория Хука-Дживса'), plotConfig());
 }

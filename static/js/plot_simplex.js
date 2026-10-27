@@ -41,8 +41,8 @@ function renderSimplexPlot(result, containerId) {
         mode: 'lines+markers',
         type: 'scatter',
         name: 'Траектория',
-        line: { color: 'orange', width: 2 },
-        marker: { color: 'orange', size: 8 }
+        line: { color: PLOT_PALETTE.hooke, width: 2 },
+        marker: { color: PLOT_PALETTE.hooke, size: 8 }
     });
 
     data.push({
@@ -51,7 +51,7 @@ function renderSimplexPlot(result, containerId) {
         mode: 'markers',
         type: 'scatter',
         name: 'Вершины',
-        marker: { color: 'royalblue', size: 10, symbol: 'circle-open' }
+        marker: { color: PLOT_PALETTE.grid, size: 10, symbol: 'circle-open' }
     });
 
     data.push({
@@ -60,15 +60,10 @@ function renderSimplexPlot(result, containerId) {
         mode: 'markers',
         type: 'scatter',
         name: 'Оптимум',
-        marker: { size: 18, color: 'red', symbol: 'star' }
+        marker: { size: 18, color: PLOT_PALETTE.optimum, symbol: 'star' }
     });
 
-    Plotly.newPlot(containerId, data, {
-        title: 'Симплекс-метод',
-        xaxis: { title: 'x1' },
-        yaxis: { title: 'x2' },
-        showlegend: true
-    }, { responsive: true });
+    Plotly.newPlot(containerId, data, plotLayout('Симплекс-метод'), plotConfig());
 }
 
 const simplexState = { trace: null, step: 0, containerId: null };
@@ -173,13 +168,13 @@ function renderSimplexStep() {
         const label = rowIndex < basis.length ? basis[rowIndex] : 'Z';
         html += `<tr><td><b>${label}</b></td>`;
         row.forEach((cell, columnIndex) => {
-            let style = '';
+            let cellClass = '';
             if (rowIndex === pivotRow && columnIndex === pivotCol) {
-                style = ' style="background:#ffd54f;font-weight:bold"';
+                cellClass = ' class="cell-pivot"';
             } else if (rowIndex === tableau.length - 1) {
-                style = ' style="background:#f0f0f0"';
+                cellClass = ' class="cell-z"';
             }
-            html += `<td${style}>${simplexFormat(cell)}</td>`;
+            html += `<td${cellClass}>${simplexFormat(cell)}</td>`;
         });
         html += '</tr>';
     });

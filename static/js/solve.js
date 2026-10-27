@@ -30,42 +30,6 @@ function updateMethodParams() {
     if (method !== 'simplex') clearSimplexUi();
 }
 
-function fmtNumber(value) {
-    if (value == null) return '';
-    if (Math.abs(value - Math.round(value)) < 1e-9) return String(Math.round(value));
-    return (Math.round(value * 10000) / 10000).toString();
-}
-
-function renderTaskSummary(coeffs) {
-    const element = document.getElementById('task-summary');
-    if (!element) return;
-
-    if (!coeffs) {
-        element.innerHTML = '<h3>Текущая задача</h3>'
-            + '<p>Задача не задана. Перейдите на вкладку <a href="/task">Задача</a> '
-            + 'и заполните исходные данные.</p>';
-        return;
-    }
-
-    let constraints;
-    const list = coeffs.constraints || [];
-    if (list.length) {
-        constraints = '<ul>' + list.map(item => {
-            const label = item.name ? (item.name + (item.unit ? ', ' + item.unit : '')) : 'ресурс';
-            return `<li>${label}: ${fmtNumber(item.a1)}·x1 + ${fmtNumber(item.a2)}·x2 `
-                + `≤ ${fmtNumber(item.b)}</li>`;
-        }).join('') + '</ul>';
-    } else {
-        constraints = '<p class="text-muted">Используются ограничения по умолчанию: '
-            + '0.02·x1 + 0.04·x2 ≤ 24, 0.1·x1 + 0.4·x2 ≤ 160.</p>';
-    }
-
-    element.innerHTML = `<h3>Текущая задача</h3>
-        <p>Целевая функция: F = ${fmtNumber(coeffs.c1)}·x1 + ${fmtNumber(coeffs.c2)}·x2 → max</p>
-        <p>Ограничения:</p>${constraints}
-        <p class="mt-20"><a href="/task">Изменить задачу</a></p>`;
-}
-
 function drawGridFromRun(run) {
     renderGridPlot({
         best_point: [run.result_x1, run.result_x2],
