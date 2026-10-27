@@ -17,9 +17,8 @@ m slack-переменных и столбец RHS. Количество стр�
 
 import time
 
-from solver.utils import DEFAULT_CONSTRAINTS
+from solver.utils import default_constraints
 
-# Допуск для сравнения коэффициентов (устойчивость к погрешностям float).
 EPS = 1e-9
 
 
@@ -35,11 +34,10 @@ def _to_integer_row(a1, a2, b):
         return [float(round(v)) for v in vals]
 
     factor = 10.0
-    for _ in range(9):  # до 1e9
+    for _ in range(9):
         if all(abs(v * factor - round(v * factor)) < 1e-6 for v in vals):
             return [v * factor for v in vals]
         factor *= 10.0
-    # Не удалось привести к целым — возвращаем исходные значения.
     return vals
 
 
@@ -52,7 +50,6 @@ def _extract_point(tableau, m, n):
     point = [0.0] * n
     for i in range(m):
         for j in range(n):
-            # Базисная переменная строки: столбец является единичным вектором.
             if abs(tableau[i][j] - 1.0) < 1e-7 and all(
                 abs(tableau[k][j]) < 1e-7 for k in range(m) if k != i
             ):
@@ -75,7 +72,7 @@ def solve_simplex(coeffs, max_iterations=100):
 
     raw_constraints = coeffs.get('constraints')
     if raw_constraints is None:
-        raw_constraints = DEFAULT_CONSTRAINTS
+        raw_constraints = default_constraints()
 
     constraints = []
     for con in raw_constraints:
@@ -83,25 +80,21 @@ def solve_simplex(coeffs, max_iterations=100):
                                            con.get('a2', 0.0),
                                            con.get('b', 0.0)))
 
-    n = 2                      # число переменных решения (x1, x2)
-    m = len(constraints)       # число ограничений (= число slack-переменных)
+    n = 2
+    m = len(constraints)
     if m == 0:
         raise ValueError("Для симплекс-метода нужно хотя бы одно ограничение")
 
-    # Заголовки столбцов: переменные решения + slack-переменные.
     variables = [f"x{i + 1}" for i in range(n)] + [f"s{i + 1}" for i in range(m)]
 
-    # Начальная таблица: построчно ограничения + z-строка.
     tableau = []
     for i, (a1, a2, b) in enumerate(constraints):
         row = [a1, a2] + [0.0] * m + [b]
-        row[n + i] = 1.0       # slack-переменная входит в базис с единицей
+        row[n + i] = 1.0
         tableau.append(row)
-    # z-строка: коэффициенты берём со знаком минус (критерий оптимальности).
     z_row = [-c[0], -c[1]] + [0.0] * m + [0.0]
     tableau.append(z_row)
 
-    # Начальный базис — slack-переменные.
     basis = [f"s{i + 1}" for i in range(m)]
 
     trace = []
@@ -122,8 +115,6 @@ def solve_simplex(coeffs, max_iterations=100):
 
     pivots = 0
     while pivots < max_iterations:
-        # 1. Входящая переменная — столбец с наиболее отрицательным
-        #    коэффициентом z-строки.
         pivot_col = -1
         min_val = -EPS
         for j in range(n + m):
@@ -131,10 +122,8 @@ def solve_simplex(coeffs, max_iterations=100):
                 min_val = tableau[m][j]
                 pivot_col = j
         if pivot_col == -1:
-            break  # отрицательных коэффициентов нет — оптимум достигнут
+            break
 
-        # 2. Выходящая переменная — минимальное отношение b_i / a_ij
-        #    среди положительных элементов опорного столбца.
         pivot_row = -1
         best_ratio = float('inf')
         for i in range(m):
@@ -145,14 +134,12 @@ def solve_simplex(coeffs, max_iterations=100):
                     best_ratio = ratio
                     pivot_row = i
         if pivot_row == -1:
-            # В столбце нет положительных элементов — задача неограничена.
             raise ValueError("Задача неограничена: целевая функция не имеет максимума")
 
         entering = variables[pivot_col]
         leaving = basis[pivot_row]
         trace.append(snapshot(entering, leaving, pivot_row, pivot_col))
 
-        # 3. Пивот: нормируем опорную строку и обнуляем столбец в остальных.
         pivot = tableau[pivot_row][pivot_col]
         tableau[pivot_row] = [v / pivot for v in tableau[pivot_row]]
         for i in range(m + 1):
@@ -169,7 +156,6 @@ def solve_simplex(coeffs, max_iterations=100):
         basis[pivot_row] = entering
         pivots += 1
 
-    # 4. Извлекаем решение из финальной таблицы.
     point = _extract_point(tableau, m, n)
     best_value = tableau[m][-1]
 
@@ -177,7 +163,7 @@ def solve_simplex(coeffs, max_iterations=100):
         "best_point": [point[0], point[1]],
         "best_value": best_value,
         "iterations": pivots,
-        "evaluations": pivots,   # число пивотов
+        "evaluations": pivots,
         "time_ms": (time.perf_counter() - start_time) * 1000,
         "trace": {
             "iterations": trace,

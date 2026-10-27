@@ -1,5 +1,4 @@
 function clearSimplexUi() {
-    // Убираем таблицу симплекс-метода и её лог при переключении на другой метод.
     const table = document.getElementById('simplex-table');
     if (table) table.innerHTML = '';
     const log = document.getElementById('trace-log');
@@ -8,23 +7,20 @@ function clearSimplexUi() {
     if (controls) controls.style.display = 'none';
 }
 
-// Текущий метод решения (из скрытого поля, управляемого табами).
 function getMethod() {
-    const el = document.getElementById('method-current');
-    return el ? el.value : 'simplex';
+    const element = document.getElementById('method-current');
+    return element ? element.value : 'simplex';
 }
 
-// Выбор метода: обновляет табы, скрытое поле и видимость параметров.
 function selectMethod(method) {
-    const el = document.getElementById('method-current');
-    if (el) el.value = method;
-    document.querySelectorAll('.tabs .tab').forEach(t => {
-        t.classList.toggle('active', t.dataset.method === method);
+    const element = document.getElementById('method-current');
+    if (element) element.value = method;
+    document.querySelectorAll('.tabs .tab').forEach(tab => {
+        tab.classList.toggle('active', tab.dataset.method === method);
     });
     updateMethodParams();
 }
 
-// Показывает параметры, соответствующие выбранному методу.
 function updateMethodParams() {
     const method = getMethod();
     document.getElementById('grid-params').style.display = method === 'grid' ? 'block' : 'none';
@@ -34,70 +30,66 @@ function updateMethodParams() {
     if (method !== 'simplex') clearSimplexUi();
 }
 
-// Форматирует число без лишних нулей.
-function fmtNumber(v) {
-    if (v == null) return '';
-    if (Math.abs(v - Math.round(v)) < 1e-9) return String(Math.round(v));
-    return (Math.round(v * 10000) / 10000).toString();
+function fmtNumber(value) {
+    if (value == null) return '';
+    if (Math.abs(value - Math.round(value)) < 1e-9) return String(Math.round(value));
+    return (Math.round(value * 10000) / 10000).toString();
 }
 
-// Показывает текущую задачу, построенную на вкладке «Задача».
 function renderTaskSummary(coeffs) {
-    const el = document.getElementById('task-summary');
-    if (!el) return;
+    const element = document.getElementById('task-summary');
+    if (!element) return;
 
     if (!coeffs) {
-        el.innerHTML = '<h3>Текущая задача</h3>' +
-            '<p>Задача не задана. Перейдите на вкладку <a href="/task">Задача</a> ' +
-            'и заполните исходные данные.</p>';
+        element.innerHTML = '<h3>Текущая задача</h3>'
+            + '<p>Задача не задана. Перейдите на вкладку <a href="/task">Задача</a> '
+            + 'и заполните исходные данные.</p>';
         return;
     }
 
-    let cons;
+    let constraints;
     const list = coeffs.constraints || [];
     if (list.length) {
-        cons = '<ul>' + list.map(c => {
-            const label = c.name ? (c.name + (c.unit ? ', ' + c.unit : '')) : 'ресурс';
-            return `<li>${label}: ${fmtNumber(c.a1)}·x1 + ${fmtNumber(c.a2)}·x2 ≤ ${fmtNumber(c.b)}</li>`;
+        constraints = '<ul>' + list.map(item => {
+            const label = item.name ? (item.name + (item.unit ? ', ' + item.unit : '')) : 'ресурс';
+            return `<li>${label}: ${fmtNumber(item.a1)}·x1 + ${fmtNumber(item.a2)}·x2 `
+                + `≤ ${fmtNumber(item.b)}</li>`;
         }).join('') + '</ul>';
     } else {
-        cons = '<p class="text-muted">Используются ограничения по умолчанию: ' +
-            '0.02·x1 + 0.04·x2 ≤ 24, 0.1·x1 + 0.4·x2 ≤ 160.</p>';
+        constraints = '<p class="text-muted">Используются ограничения по умолчанию: '
+            + '0.02·x1 + 0.04·x2 ≤ 24, 0.1·x1 + 0.4·x2 ≤ 160.</p>';
     }
 
-    el.innerHTML = `<h3>Текущая задача</h3>
+    element.innerHTML = `<h3>Текущая задача</h3>
         <p>Целевая функция: F = ${fmtNumber(coeffs.c1)}·x1 + ${fmtNumber(coeffs.c2)}·x2 → max</p>
-        <p>Ограничения:</p>${cons}
+        <p>Ограничения:</p>${constraints}
         <p class="mt-20"><a href="/task">Изменить задачу</a></p>`;
 }
 
 function drawGridFromRun(run) {
-    const result = {
+    renderGridPlot({
         best_point: [run.result_x1, run.result_x2],
         best_value: run.result_F,
         trace: run.trace
-    };
-    renderGridPlot(result, 'plot');
+    }, 'plot', run.coeffs);
 }
 
 function drawHookeFromRun(run) {
-    const result = {
+    renderHookePlot({
         result_x1: run.result_x1,
         result_x2: run.result_x2,
         best_value: run.result_F,
         trace: run.trace
-    };
-    renderHookePlot(result, 'plot');
+    }, 'plot', run.coeffs);
 }
 
 function drawSimplexFromRun(run) {
-    const result = {
+    renderSimplexPlot({
         best_point: [run.result_x1, run.result_x2],
         best_value: run.result_F,
         trace: run.trace,
         coeffs: run.coeffs || {}
-    };
-    renderSimplexPlot(result, 'plot');
+    }, 'plot');
     renderSimplexTable(run.trace, 'simplex-table');
     const controls = document.getElementById('simplex-controls');
     if (controls) controls.style.display = 'block';
@@ -106,6 +98,7 @@ function drawSimplexFromRun(run) {
 function restoreFromSession() {
     const raw = sessionStorage.getItem('loadedRun');
     if (!raw) return false;
+
     try {
         const run = JSON.parse(raw);
         sessionStorage.removeItem('loadedRun');
@@ -114,7 +107,6 @@ function restoreFromSession() {
         const params = run.method_params || {};
         const method = run.method || 'simplex';
 
-        // Загружаем запись как текущую задачу.
         if (typeof saveTaskCoeffs === 'function') {
             saveTaskCoeffs(coeffs, { mode: 'expert' });
         }
@@ -122,19 +114,19 @@ function restoreFromSession() {
         selectMethod(method);
 
         if (method === 'grid') {
-            document.getElementById('h').value = params.h ?? 10;
+            document.getElementById('h').value = params.h != null ? params.h : 10;
         } else if (method === 'hooke') {
             const x0 = params.x0 || [0, 0];
-            document.getElementById('x1_0').value = x0[0] ?? 0;
-            document.getElementById('x2_0').value = x0[1] ?? 0;
-            document.getElementById('h0').value = params.h0 ?? 100;
-            document.getElementById('alpha').value = params.alpha ?? 0.5;
-            document.getElementById('eps').value = params.eps ?? 0.001;
+            document.getElementById('x1_0').value = x0[0] != null ? x0[0] : 0;
+            document.getElementById('x2_0').value = x0[1] != null ? x0[1] : 0;
+            document.getElementById('h0').value = params.h0 != null ? params.h0 : 100;
+            document.getElementById('alpha').value = params.alpha != null ? params.alpha : 0.5;
+            document.getElementById('eps').value = params.eps != null ? params.eps : 0.001;
         }
 
-        document.getElementById('res-x1').innerText = (run.result_x1 != null ? run.result_x1.toFixed(2) : '—');
-        document.getElementById('res-x2').innerText = (run.result_x2 != null ? run.result_x2.toFixed(2) : '—');
-        document.getElementById('res-f').innerText  = (run.result_F  != null ? run.result_F.toFixed(2)  : '—');
+        document.getElementById('res-x1').innerText = run.result_x1 != null ? run.result_x1.toFixed(2) : '—';
+        document.getElementById('res-x2').innerText = run.result_x2 != null ? run.result_x2.toFixed(2) : '—';
+        document.getElementById('res-f').innerText = run.result_F != null ? run.result_F.toFixed(2) : '—';
         document.getElementById('run-id').value = run.id;
 
         if (run.trace) {
@@ -143,8 +135,8 @@ function restoreFromSession() {
             else drawSimplexFromRun(run);
         }
         return true;
-    } catch (e) {
-        console.error('Не удалось восстановить сессию', e);
+    } catch (error) {
+        console.error('Не удалось восстановить сессию', error);
         return false;
     }
 }
@@ -174,7 +166,6 @@ async function solve() {
             eps: parseFloat(document.getElementById('eps').value)
         };
     } else {
-        // Симплекс-метод использует только коэффициенты и ограничения.
         data = { coeffs };
     }
 
@@ -184,44 +175,48 @@ async function solve() {
         body: JSON.stringify(data)
     });
 
-    const resData = await response.json();
-    if (resData.error) { alert('Ошибка: ' + resData.error); return; }
+    const responseData = await response.json();
+    if (responseData.error) {
+        alert('Ошибка: ' + responseData.error);
+        return;
+    }
 
-    const res = resData.result;
-    document.getElementById('res-x1').innerText = res.best_point[0].toFixed(2);
-    document.getElementById('res-x2').innerText = res.best_point[1].toFixed(2);
-    document.getElementById('res-f').innerText = res.best_value.toFixed(2);
-    document.getElementById('run-id').value = resData.run_id;
+    const result = responseData.result;
+    document.getElementById('res-x1').innerText = result.best_point[0].toFixed(2);
+    document.getElementById('res-x2').innerText = result.best_point[1].toFixed(2);
+    document.getElementById('res-f').innerText = result.best_value.toFixed(2);
+    document.getElementById('run-id').value = responseData.run_id;
 
     const simplexControls = document.getElementById('simplex-controls');
 
     try {
         if (method === 'grid') {
             clearSimplexUi();
-            renderGridPlot(res, 'plot');
+            renderGridPlot(result, 'plot', coeffs);
         } else if (method === 'hooke') {
             clearSimplexUi();
             renderHookePlot({
-                result_x1: res.best_point[0],
-                result_x2: res.best_point[1],
-                best_value: res.best_value,
-                trace: res.trace
-            }, 'plot');
+                result_x1: result.best_point[0],
+                result_x2: result.best_point[1],
+                best_value: result.best_value,
+                trace: result.trace
+            }, 'plot', coeffs);
         } else {
-            res.coeffs = coeffs;
-            renderSimplexPlot(res, 'plot');
-            renderSimplexTable(res.trace, 'simplex-table');
+            result.coeffs = coeffs;
+            renderSimplexPlot(result, 'plot');
+            renderSimplexTable(result.trace, 'simplex-table');
             if (simplexControls) simplexControls.style.display = 'block';
         }
-    } catch (e) {
-        console.error('Plotly error:', e);
-        alert('Ошибка отрисовки графика: ' + e.message);
+    } catch (error) {
+        console.error('Plotly error:', error);
+        alert('Ошибка отрисовки графика: ' + error.message);
     }
 }
 
 async function exportRun(format) {
     const runId = document.getElementById('run-id').value;
     if (!runId) return;
+
     if (format === 'png') {
         exportPlotAsPng('plot', `run_${runId}.png`);
         return;
@@ -230,7 +225,6 @@ async function exportRun(format) {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-    // Табы методов.
     document.querySelectorAll('.tabs .tab').forEach(tab => {
         tab.addEventListener('click', () => selectMethod(tab.dataset.method));
     });

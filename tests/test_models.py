@@ -33,7 +33,7 @@ def test_run_creation(app):
     u.set_password('p')
     db.session.add(u)
     db.session.commit()
-    
+
     r = Run(user_id=u.id, method='grid', coeffs_json='{}', method_params_json='{}', trace_json='{}')
     db.session.add(r)
     db.session.commit()

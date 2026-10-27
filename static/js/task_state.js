@@ -1,4 +1,3 @@
-// Общее состояние задачи между страницами («Задача» → «Решатель»).
 const TASK_COEFFS_KEY = 'taskCoeffs';
 const TASK_META_KEY = 'taskMeta';
 

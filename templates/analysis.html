@@ -3,6 +3,8 @@
 {% block content %}
     <h1>Анализ чувствительности</h1>
 
+    <div id="task-summary" class="card"></div>
+
     <form id="sensitivity-form">
         <label>Метод:
             <select id="method">
@@ -37,6 +39,16 @@
             </div>
         </fieldset>
 
+        <fieldset>
+            <legend>Экономика модернизации</legend>
+            <label>Стоимость модернизации, ден.ед.:
+                <input type="number" id="modernization-cost" value="" min="0" step="0.01"
+                       placeholder="например, 6666.67">
+            </label>
+            <p class="text-muted">Используется для расчёта срока окупаемости. Оставьте поле пустым,
+               чтобы не считать окупаемость.</p>
+        </fieldset>
+
         <button type="button" id="calc-btn">Пересчитать</button>
     </form>
 
@@ -50,5 +62,7 @@
 
 {% block scripts %}
     <script src="{{ url_for('static', filename='js/api.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/task_state.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/plot_utils.js') }}"></script>
     <script src="{{ url_for('static', filename='js/sensitivity.js') }}"></script>
 {% endblock %}

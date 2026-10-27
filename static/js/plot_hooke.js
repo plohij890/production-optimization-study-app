@@ -1,40 +1,38 @@
-function renderHookePlot(result, containerId) {
-    const base = result.trace[0]?.from_point || [0, 0];
-    const path = result.trace.map(it => it.to_point);
-    const x = path.map(p => p[0]);
-    const y = path.map(p => p[1]);
+function renderHookePlot(result, containerId, coeffs) {
+    const trace = result.trace || [];
+    const start = (trace[0] && trace[0].from_point) || [0, 0];
+    const path = trace.map(item => item.to_point);
 
-    const tracePath = {
-        x: x,
-        y: y,
+    const data = addFeasibleArea([], coeffs);
+
+    data.push({
+        x: path.map(point => point[0]),
+        y: path.map(point => point[1]),
         mode: 'lines+markers',
-        name: 'Путь',
+        name: 'Траектория поиска',
         marker: { color: 'orange' }
-    };
+    });
 
-    const startPoint = {
-        x: [base[0]],
-        y: [base[1]],
+    data.push({
+        x: [start[0]],
+        y: [start[1]],
         mode: 'markers',
         name: 'Старт',
         marker: { size: 10, color: 'blue' }
-    };
+    });
 
-    const bestPoint = {
+    data.push({
         x: [result.result_x1],
         y: [result.result_x2],
         mode: 'markers',
-        name: 'Best',
+        name: 'Оптимум',
         marker: { symbol: 'star', size: 15, color: 'red' }
-    };
+    });
 
-    const target = {
-        x: [800],
-        y: [200],
-        mode: 'markers',
-        name: 'Target',
-        marker: { symbol: 'diamond', size: 12, color: 'green' }
-    };
-
-    Plotly.newPlot(containerId, [tracePath, startPoint, bestPoint, target], { title: 'Траектория Hooke-Jeeves' });
+    Plotly.newPlot(containerId, data, {
+        title: 'Траектория Хука-Дживса',
+        xaxis: { title: 'x1' },
+        yaxis: { title: 'x2' },
+        showlegend: true
+    }, { responsive: true });
 }
