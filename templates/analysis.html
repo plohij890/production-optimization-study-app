@@ -1,54 +1,65 @@
 {% extends "base.html" %}
 {% block title %}Анализ чувствительности{% endblock %}
+
 {% block content %}
-    <h1>Анализ чувствительности</h1>
+<h1>Анализ чувствительности</h1>
 
-    <form id="sensitivity-form">
-        <label>Метод:
-            <select id="method">
-                <option value="grid">Метод сетки</option>
-                <option value="hooke">Хук-Дживс</option>
-                <option value="simplex">Симплекс-метод</option>
-            </select>
+<div id="task-summary" class="card"></div>
+
+<div class="card">
+    <h3>Метод пересчёта</h3>
+    <p class="text-muted">Выбранным методом пересчитываются базовый и изменённый варианты
+       задачи.</p>
+    {% include "_method_tabs.html" %}
+</div>
+
+<form id="sensitivity-form" class="card">
+    <h3>Параметры анализа</h3>
+    <p class="text-muted">Эти параметры общие: они применяются к любому выбранному методу.</p>
+
+    <fieldset>
+        <legend>Изменение времени изготовления</legend>
+        <input type="range" id="delta-equip" min="-50" max="50" step="5" value="-10">
+        <span id="delta-equip-label">-10%</span>
+        <p class="text-muted">На сколько процентов изменится расход времени работы
+           оборудования на изготовление одного изделия.</p>
+    </fieldset>
+
+    <fieldset>
+        <legend>Изменение дохода</legend>
+        <input type="range" id="delta-income" min="-50" max="50" step="5" value="0">
+        <span id="delta-income-label">0%</span>
+        <p class="text-muted">На сколько процентов изменится прибыль за единицу каждого
+           изделия.</p>
+    </fieldset>
+
+    <fieldset>
+        <legend>Экономика модернизации</legend>
+        <label>Стоимость модернизации, ден.ед.:
+            <input type="number" id="modernization-cost" value="" min="0" step="0.01"
+                   placeholder="например, 5000">
         </label>
+        <p class="text-muted">Используется для расчёта срока окупаемости. Оставьте поле
+           пустым, чтобы не считать окупаемость.</p>
+    </fieldset>
 
-        <fieldset>
-            <legend>Изменение времени изготовления</legend>
-            <input type="range" id="delta-equip" min="-50" max="50" step="5" value="-10">
-            <span id="delta-equip-label">-10%</span>
-        </fieldset>
+    <button type="button" id="calc-btn">Пересчитать</button>
+</form>
 
-        <fieldset>
-            <legend>Изменение дохода</legend>
-            <input type="range" id="delta-income" min="-50" max="50" step="5" value="0">
-            <span id="delta-income-label">0%</span>
-        </fieldset>
-
-        <fieldset>
-            <legend>Параметры метода</legend>
-            <div id="grid-params">
-                <label>Шаг сетки h: <input type="number" id="h" value="10"></label>
-                <p class="text-muted">Шаг перебора по x1 и x2: меньше шаг — точнее результат.</p>
-            </div>
-            <div id="hooke-params" style="display:none">
-                <label>Начальная точка x1_0: <input type="number" id="x1_0" value="0"></label>
-                <label>Начальная точка x2_0: <input type="number" id="x2_0" value="0"></label>
-                <p class="text-muted">x1_0, x2_0 — начальная точка поиска метода Хука-Дживса.</p>
-            </div>
-        </fieldset>
-
-        <button type="button" id="calc-btn">Пересчитать</button>
-    </form>
-
-    <div class="card">
-        <div id="plot-comparison" style="width:100%;height:600px"></div>
-    </div>
-    <div id="result"></div>
+<div id="results" class="card" hidden>
+    <h3>Результаты пересчёта</h3>
     <div id="sensitivity-info"></div>
-    <div id="history"></div>
+    <div id="plot-comparison" style="width:100%;height:600px"></div>
+    <div id="result"></div>
+</div>
+
+<div id="history" class="card"></div>
 {% endblock %}
 
 {% block scripts %}
-    <script src="{{ url_for('static', filename='js/api.js') }}"></script>
-    <script src="{{ url_for('static', filename='js/sensitivity.js') }}"></script>
+<script src="{{ url_for('static', filename='js/api.js') }}"></script>
+<script src="{{ url_for('static', filename='js/task_state.js') }}"></script>
+<script src="{{ url_for('static', filename='js/plot_utils.js') }}"></script>
+<script src="{{ url_for('static', filename='js/method_controls.js') }}"></script>
+<script src="{{ url_for('static', filename='js/sensitivity.js') }}"></script>
 {% endblock %}

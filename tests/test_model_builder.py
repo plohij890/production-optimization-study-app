@@ -69,7 +69,6 @@ def test_build_latex():
     assert '0.02' in latex
     assert '24' in latex
     assert '\\to \\max' in latex
-    # Текстовая форма тоже строится.
     assert 'x1, x2 >= 0' in build_model_text(coeffs)
 
 

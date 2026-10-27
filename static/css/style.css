@@ -1,5 +1,4 @@
-/* Переменные */
-:root {
+﻿:root {
     --accent: #2563EB;
     --accent-hover: #1D4ED8;
     --bg: #FFFFFF;
@@ -19,7 +18,6 @@
     --border: #334155;
 }
 
-/* Сброс */
 * { box-sizing: border-box; }
 body {
     margin: 0;
@@ -32,7 +30,6 @@ body {
 a { color: var(--accent); text-decoration: none; }
 a:hover { text-decoration: underline; }
 
-/* Шапка */
 .header {
     position: sticky;
     top: 0;
@@ -50,10 +47,8 @@ a:hover { text-decoration: underline; }
 .nav a.active { color: var(--accent); font-weight: 600; }
 .user-link { margin-left: auto; font-weight: 600; }
 
-/* Контейнер */
 .container { max-width: 1200px; margin: 0 auto; padding: 24px; }
 
-/* Карточки */
 .card {
     background: var(--bg-secondary);
     border: 1px solid var(--border);
@@ -62,7 +57,6 @@ a:hover { text-decoration: underline; }
     margin-bottom: 20px;
 }
 
-/* Формы */
 label { display: block; margin-bottom: 12px; }
 input[type="text"], input[type="number"], input[type="password"],
 select, textarea {
@@ -80,7 +74,6 @@ input:focus, select:focus {
     border-color: transparent;
 }
 
-/* Кнопки */
 button, .btn {
     padding: 10px 16px;
     border-radius: 6px;
@@ -93,6 +86,7 @@ button, .btn {
     transition: background 0.15s;
 }
 button:hover, .btn:hover { background: var(--accent-hover); }
+button:disabled { opacity: 0.6; cursor: progress; }
 .btn-secondary {
     background: var(--bg);
     color: var(--text);
@@ -102,13 +96,27 @@ button:hover, .btn:hover { background: var(--accent-hover); }
 .btn-danger { background: #DC2626; }
 .btn-danger:hover { background: #B91C1C; }
 
-/* Таблицы */
+fieldset {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin: 0 0 16px;
+}
+legend { padding: 0 6px; font-weight: 600; }
+input[type="range"] {
+    width: 100%;
+    max-width: 400px;
+    vertical-align: middle;
+    accent-color: var(--accent);
+}
+
 table { width: 100%; border-collapse: collapse; margin: 16px 0; }
 th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); }
 th { background: var(--bg-secondary); font-weight: 600; }
 tr:hover { background: var(--bg-secondary); }
+.cell-pivot { background: #FACC15; color: #111827; font-weight: 600; }
+.cell-z { background: var(--bg); }
 
-/* Табы */
 .tabs {
     display: flex;
     border-bottom: 1px solid var(--border);
@@ -129,12 +137,10 @@ tr:hover { background: var(--bg-secondary); }
 }
 .tab:hover { background: var(--bg-secondary); color: var(--text); }
 
-/* Flash */
 .flash { padding: 12px 16px; border-radius: 6px; margin-bottom: 16px; }
 .flash.error { background: #FEE2E2; color: #991B1B; }
 .flash.success { background: #D1FAE5; color: #065F46; }
 
-/* Бейджи методов */
 .badge {
     display: inline-block;
     padding: 3px 8px;
@@ -146,7 +152,6 @@ tr:hover { background: var(--bg-secondary); }
 .badge-hooke { background: #FEF3C7; color: #92400E; }
 .badge-simplex { background: #E9D5FF; color: #6B21A8; }
 
-/* Переключатель темы */
 .theme-switcher {
     margin-top: 16px;
     padding-top: 16px;
@@ -155,15 +160,20 @@ tr:hover { background: var(--bg-secondary); }
 .theme-switcher label { display: inline-block; margin-right: 20px; cursor: pointer; }
 .theme-switcher input[type="radio"] { margin-right: 6px; cursor: pointer; }
 
-/* Утилиты */
 .text-muted { color: var(--text-muted); }
 .text-center { text-align: center; }
 .mt-20 { margin-top: 20px; }
 .mb-20 { margin-bottom: 20px; }
 
-/* Строка ресурса (человеческий ввод) */
-.resource-row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
-.resource-row input { max-width: 200px; }
-.resource-row .remove-res { background: var(--bg); color: var(--text-muted);
-                            border: 1px solid var(--border); padding: 8px 12px; }
-.resource-row .remove-res:hover { background: #DC2626; color: white; }
+.product-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+}
+.product-grid h4 { margin: 0 0 8px; }
+
+.resource-table td { vertical-align: top; }
+.resource-table th { vertical-align: bottom; }
+.resource-table input { max-width: 160px; }
+
+.actions { display: flex; gap: 10px; margin-bottom: 20px; }

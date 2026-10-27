@@ -21,7 +21,6 @@ def _as_number(value, field):
         num = float(value)
     except (TypeError, ValueError):
         raise ValueError(f"Поле «{field}» должно быть числом")
-    # Отсекаем NaN и бесконечности.
     if num != num or num in (float('inf'), float('-inf')):
         raise ValueError(f"Поле «{field}» должно быть конечным числом")
     return num

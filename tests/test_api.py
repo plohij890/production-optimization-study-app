@@ -37,6 +37,12 @@ def test_solve_grid_bad_h(auth_client):
     res = auth_client.post('/api/solve/grid', json={'coeffs': {'c1': 1, 'c2': 3}, 'h': -1})
     assert res.status_code == 400
 
+
+def test_solve_grid_too_small_step(auth_client):
+    res = auth_client.post('/api/solve/grid', json={'coeffs': {'c1': 1, 'c2': 3}, 'h': 0.01})
+    assert res.status_code == 400
+    assert 'Слишком мелкий шаг' in res.json['error']
+
 def test_solve_hooke_success(auth_client):
     res = auth_client.post('/api/solve/hooke', json={'coeffs': {'c1': 1, 'c2': 3}, 'h0': 100})
     assert res.status_code == 200
@@ -53,17 +59,15 @@ def test_history_returns_only_own_runs(client, app):
         u1 = User(username='u1'); u1.set_password('p'); db.session.add(u1)
         u2 = User(username='u2'); u2.set_password('p'); db.session.add(u2)
         db.session.commit()
-    
-    # u1 делает run
+
     client.post('/auth/login', data={'username': 'u1', 'password': 'p'})
     client.post('/api/solve/grid', json={'coeffs': {'c1': 1, 'c2': 3}, 'h': 10})
     client.post('/auth/logout')
-    
-    # u2 делает запрос
+
     client.post('/auth/login', data={'username': 'u2', 'password': 'p'})
     res = client.get('/api/history')
     assert res.status_code == 200
-    assert len(res.json['runs']) == 0 
+    assert len(res.json['runs']) == 0
 
 def test_history_pagination(auth_client):
     """GET /api/history поддерживает offset/limit и возвращает has_more."""
@@ -105,8 +109,7 @@ def test_history_detail_other_user(auth_client, app):
         r = Run(user_id=u1.id, method='grid', coeffs_json='{}', method_params_json='{}', trace_json='{}')
         db.session.add(r); db.session.commit()
         run_id = r.id
-    
-    # auth_client уже залогинен как testuser
+
     res = auth_client.get(f'/api/history/{run_id}')
     assert res.status_code == 403
 
@@ -134,6 +137,6 @@ def test_delete_run_other_user(auth_client, app):
         r = Run(user_id=u1.id, method='grid', coeffs_json='{}', method_params_json='{}', trace_json='{}')
         db.session.add(r); db.session.commit()
         run_id = r.id
-    
+
     res = auth_client.delete(f'/api/history/{run_id}')
     assert res.status_code == 403

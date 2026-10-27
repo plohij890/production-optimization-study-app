@@ -1,7 +1,9 @@
-from flask import request, jsonify, redirect, url_for
-from flask_sqlalchemy import SQLAlchemy
-from flask_migrate import Migrate
+"""Расширения Flask и обработчики авторизации."""
+
+from flask import jsonify, redirect, request, url_for
 from flask_login import LoginManager
+from flask_migrate import Migrate
+from flask_sqlalchemy import SQLAlchemy
 
 db = SQLAlchemy()
 migrate = Migrate()
@@ -11,14 +13,17 @@ login_manager.login_view = 'auth.login'
 login_manager.login_message = 'Для доступа необходимо войти в систему'
 login_manager.login_message_category = 'info'
 
+
 @login_manager.user_loader
 def load_user(user_id):
+    """Загружает пользователя по идентификатору из сессии."""
     from models import User
-    return User.query.get(int(user_id))
+    return db.session.get(User, int(user_id))
+
 
 @login_manager.unauthorized_handler
 def unauthorized():
-    # Если путь начинается с /api, возвращаем JSON 401
+    """Отдаёт 401 для API и перенаправляет на вход для страниц."""
     if request.path.startswith('/api/'):
         return jsonify({"error": "Для доступа необходимо войти в систему"}), 401
     return redirect(url_for('auth.login', next=request.path))

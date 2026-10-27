@@ -6,38 +6,8 @@
 
 <div id="task-summary" class="card"></div>
 
-<div class="tabs">
-    <button type="button" class="tab" data-method="simplex">Симплекс</button>
-    <button type="button" class="tab" data-method="grid">Сетка</button>
-    <button type="button" class="tab" data-method="hooke">Хук-Дживс</button>
-</div>
-<input type="hidden" id="method-current" value="simplex">
-
-<div id="method-params" class="card">
-    <div id="simplex-params">
-        <p class="text-muted">Симплекс-метод находит точное решение задачи линейного
-           программирования и не требует дополнительных параметров.</p>
-    </div>
-
-    <div id="grid-params" style="display:none">
-        <label>Шаг сетки h: <input type="number" id="h" value="10"></label>
-        <p class="text-muted">Расстояние между соседними точками перебора по x1 и x2.
-           Меньше шаг — точнее результат, но больше вычислений.</p>
-    </div>
-
-    <div id="hooke-params" style="display:none">
-        <label>Начальная точка x1_0: <input type="number" id="x1_0" value="0"></label>
-        <label>Начальная точка x2_0: <input type="number" id="x2_0" value="0"></label>
-        <label>Начальный шаг h0: <input type="number" id="h0" value="100"></label>
-        <label>Коэффициент уменьшения шага alpha (0…1): <input type="number" id="alpha" value="0.5" step="0.1"></label>
-        <label>Точность eps: <input type="number" id="eps" value="0.001" step="0.001"></label>
-        <p class="text-muted">
-            x1_0, x2_0 — координаты точки, из которой начинается поиск.<br>
-            h0 — начальный размер шага исследования.<br>
-            alpha — во сколько раз уменьшать шаг, когда улучшений нет (0 &lt; alpha &lt; 1).<br>
-            eps — минимальный шаг; при его достижении поиск останавливается (точность решения).
-        </p>
-    </div>
+<div class="card">
+    {% include "_method_tabs.html" %}
 </div>
 
 <button type="button" id="solve-btn" onclick="solve()">Решить</button>
@@ -69,9 +39,11 @@
 {% block scripts %}
 <script src="{{ url_for('static', filename='js/api.js') }}"></script>
 <script src="{{ url_for('static', filename='js/task_state.js') }}"></script>
+<script src="{{ url_for('static', filename='js/plot_utils.js') }}"></script>
 <script src="{{ url_for('static', filename='js/plot_grid.js') }}"></script>
 <script src="{{ url_for('static', filename='js/plot_hooke.js') }}"></script>
 <script src="{{ url_for('static', filename='js/plot_simplex.js') }}"></script>
 <script src="{{ url_for('static', filename='js/export.js') }}"></script>
+<script src="{{ url_for('static', filename='js/method_controls.js') }}"></script>
 <script src="{{ url_for('static', filename='js/solve.js') }}"></script>
 {% endblock %}

@@ -10,8 +10,6 @@ def _default_coeffs(c1=1, c2=3):
     return {"c1": c1, "c2": c2, "constraints": DEFAULT_CONSTRAINTS}
 
 
-# --- Модуль solver.simplex ---
-
 def test_simplex_reaches_optimum():
     """Задача из курсового проекта: оптимум (800, 200), F = 1400."""
     res = solve_simplex(_default_coeffs())
@@ -36,7 +34,6 @@ def test_simplex_trace_structure():
         assert 'leaving' in it
         assert 'variables' in it
         assert 'objective' in it
-        # 2 ограничения + z-строка; 4 переменные + RHS.
         assert len(it['tableau']) == 3
         assert len(it['tableau'][0]) == 5
         assert it['variables'] == ['x1', 'x2', 's1', 's2']
@@ -103,15 +100,11 @@ def test_simplex_general_constraints():
         ],
     }
     res = solve_simplex(coeffs)
-    # Оптимум: (2, 8), F = 2*2 + 3*8 = 28.
     assert res['best_point'] == [2.0, 8.0]
     assert res['best_value'] == 28.0
-    # 3 ограничения + z-строка; 5 переменных (x1, x2, s1..s3) + RHS.
     assert len(res['trace']['iterations'][0]['tableau']) == 4
     assert len(res['trace']['iterations'][0]['variables']) == 5
 
-
-# --- HTTP-эндпоинт ---
 
 def test_simplex_endpoint_requires_auth(client):
     res = client.post('/api/solve/simplex', json={'coeffs': {'c1': 1, 'c2': 3}})

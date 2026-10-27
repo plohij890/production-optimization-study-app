@@ -1,15 +1,21 @@
-from flask import Flask, jsonify, render_template
-from config import Config
-from extensions import db, migrate, login_manager
-from models import User, Run
-from routes.auth import auth_bp
-from routes.api import api_bp
-from routes.main import main_bp
+"""Точка входа Flask-приложения."""
+
 import os
 
-def create_app():
+from flask import Flask, jsonify
+
+from config import Config
+from extensions import db, login_manager, migrate
+from models import Run, User
+from routes.api import api_bp
+from routes.auth import auth_bp
+from routes.main import main_bp
+
+
+def create_app(config_object=None):
+    """Создаёт и настраивает экземпляр приложения."""
     app = Flask(__name__)
-    app.config.from_object(Config)
+    app.config.from_object(config_object or Config)
 
     os.makedirs(app.instance_path, exist_ok=True)
     db.init_app(app)
@@ -22,14 +28,17 @@ def create_app():
 
     @app.shell_context_processor
     def make_shell_context():
+        """Отдаёт модели и объект базы в контекст flask shell."""
         return {'db': db, 'User': User, 'Run': Run}
 
     @app.route('/health', methods=['GET'])
     def health():
+        """Проверяет, что приложение запущено."""
         return jsonify({"status": "ok"}), 200
 
     return app
 
+
 if __name__ == '__main__':
-    app = create_app()
-    app.run(debug=True)
+    application = create_app()
+    application.run(debug=True)

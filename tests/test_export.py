@@ -37,7 +37,6 @@ def test_compare_three_methods(auth_client):
         assert 'deviation_F_abs' in comp[m]
         assert 'deviation_x1' in comp[m]
     assert 'simplex_vs_reference' in comp
-    # Все три run сохранены в историю.
     assert Run.query.filter_by(method='simplex').count() > 0
 
 def test_compare_simplex_matches_reference(auth_client):
@@ -68,7 +67,6 @@ def test_compare_selected_methods(auth_client):
     assert 'hooke' not in res.json
     assert 'simplex_vs_reference' in res.json['comparison']
     assert 'grid_vs_reference' in res.json['comparison']
-    # Непосчитанный метод не сохраняется в историю.
     assert Run.query.filter_by(method='hooke').count() == 0
 
 def test_compare_single_method(auth_client):
@@ -112,7 +110,6 @@ def test_export_other_user(auth_client, app):
         r = Run(user_id=u1.id, method='grid', coeffs_json='{"best_history": []}', method_params_json='{}', trace_json='{"best_history": []}')
         db.session.add(r); db.session.commit()
         run_id = r.id
-    
-    # auth_client уже залогинен как testuser
+
     res = auth_client.get(f'/api/export/{run_id}.csv')
     assert res.status_code == 403

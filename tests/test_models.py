@@ -1,18 +1,16 @@
 import pytest
 from app import create_app
+from config import TestingConfig
 from extensions import db
 from models import User, Run
 
 @pytest.fixture
 def app():
-    app = create_app()
-    app.config.update({
-        "TESTING": True,
-        "SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:"
-    })
-    with app.app_context():
+    application = create_app(TestingConfig)
+    with application.app_context():
         db.create_all()
-        yield app
+        yield application
+        db.session.remove()
         db.drop_all()
 
 @pytest.fixture
@@ -33,7 +31,7 @@ def test_run_creation(app):
     u.set_password('p')
     db.session.add(u)
     db.session.commit()
-    
+
     r = Run(user_id=u.id, method='grid', coeffs_json='{}', method_params_json='{}', trace_json='{}')
     db.session.add(r)
     db.session.commit()

@@ -9,7 +9,7 @@ def test_register_success(client):
 def test_register_duplicate_username(client):
     client.post('/auth/register', data={'username': 'user1', 'password': 'password'})
     res = client.post('/auth/register', data={'username': 'user1', 'password': 'password'})
-    assert res.status_code == 302 # Редирект обратно на register
+    assert res.status_code == 302
 
 def test_register_short_password(client):
     res = client.post('/auth/register', data={'username': 'user2', 'password': '123'})
@@ -34,7 +34,7 @@ def test_login_wrong_password(client, app):
         db.session.add(u)
         db.session.commit()
     res = client.post('/auth/login', data={'username': 'baduser', 'password': 'wrong'})
-    assert res.status_code == 200 # Остались на странице login
+    assert res.status_code == 200
 
 def test_logout(auth_client):
     res = auth_client.post('/auth/logout', follow_redirects=True)
