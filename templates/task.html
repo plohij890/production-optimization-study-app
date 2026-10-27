@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Задача{% endblock %}
+
+{% block head %}
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+{% endblock %}
+
+{% block content %}
+<h1>Постановка задачи</h1>
+
+<div id="input-mode">
+    <label>
+        <input type="radio" name="mode" value="human" checked>
+        Простой ввод (понятные данные)
+    </label>
+    <label>
+        <input type="radio" name="mode" value="expert">
+        Профессиональный ввод (математическая модель)
+    </label>
+</div>
+
+<div id="human-form" class="card">
+    <fieldset>
+        <legend>Продукты</legend>
+        <label>Продукт 1: <input type="text" id="p1-name" value="усилитель"></label>
+        <label>Доход за 1 шт: <input type="number" id="h-c1" value="1"> ден.ед.</label>
+        <label>Продукт 2: <input type="text" id="p2-name" value="приёмник"></label>
+        <label>Доход за 1 шт: <input type="number" id="h-c2" value="3"> ден.ед.</label>
+        <p class="text-muted">Доход — прибыль от производства и продажи одной единицы продукта.</p>
+    </fieldset>
+
+    <fieldset>
+        <legend>Ресурсы</legend>
+        <p class="text-muted">Для каждого ресурса укажите доступный объём и расход
+           на единицу каждого продукта.</p>
+        <div id="resources">
+            <!-- Заполняется JS -->
+        </div>
+        <button type="button" id="add-resource">+ Добавить ресурс</button>
+    </fieldset>
+</div>
+
+<div id="expert-form" class="card" style="display:none">
+    <h3>Целевая функция</h3>
+    <label>Доход за единицу продукта 1 (c1): <input type="number" id="c1" value="1"></label>
+    <label>Доход за единицу продукта 2 (c2): <input type="number" id="c2" value="3"></label>
+    <p class="text-muted">Ограничения берутся по умолчанию:
+       0.02·x1 + 0.04·x2 ≤ 24 и 0.1·x1 + 0.4·x2 ≤ 160.</p>
+</div>
+
+<button type="button" id="build-btn">Построить модель</button>
+<button type="button" id="go-solve-btn">Перейти к решению →</button>
+
+<div id="model-preview"></div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/api.js') }}"></script>
+<script src="{{ url_for('static', filename='js/task_state.js') }}"></script>
+<script src="{{ url_for('static', filename='js/model_builder.js') }}"></script>
+<script src="{{ url_for('static', filename='js/task.js') }}"></script>
+{% endblock %}

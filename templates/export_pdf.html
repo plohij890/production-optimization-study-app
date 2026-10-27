@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head><meta charset="utf-8"><title>Отчёт</title></head>
+<body>
+    <h1>Отчёт по решению задачи оптимизации</h1>
+    <p>Пользователь: {{ username }}</p>
+    <p>Дата: {{ date }}</p>
+    <h2>Параметры</h2>
+    <p>Целевая функция: F = {{ coeffs }}</p>
+    <h2>Результат</h2>
+    <p>X: ({{ res_x1 }}, {{ res_x2 }}), F = {{ res_f }}</p>
+    <h2>История (первые 50)</h2>
+    <table>
+        <tr><th>Тип</th><th>Из</th><th>В</th><th>Доход</th><th>После</th><th>Шаги</th></tr>
+        {% for row in trace %}
+        <tr>
+            <td>{{ row.type }}</td>
+            <td>{{ row.from_point }}</td>
+            <td>{{ row.to_point }}</td>
+            <td>{{ row.value_before }}</td>
+            <td>{{ row.value_after }}</td>
+            <td>{{ row.step_sizes }}</td>
+        </tr>
+        {% endfor %}
+    </table>
+    
+    {% if plot_base64 %}
+    <h2>График</h2>
+    <img src="{{ plot_base64 }}" alt="plot">
+    {% endif %}
+</body>
+</html>

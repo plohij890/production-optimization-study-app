@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block title %}История (детали){% endblock %}
+
+{% block content %}
+<h1>Детали запуска</h1>
+<div class="card">
+    <div id="plot" style="width:100%;height:600px"></div>
+</div>
+<div class="card">
+    <div id="simplex-table"></div>
+    <div id="simplex-controls" style="display:none;">
+        <button id="simplex-prev">← Назад</button>
+        <button id="simplex-next">Вперёд →</button>
+        <span id="simplex-step-label">Шаг 0</span>
+    </div>
+    <pre id="trace-log"></pre>
+</div>
+<div id="export-buttons">
+    <button id="export-csv">CSV</button>
+    <button id="export-json">JSON</button>
+    <button id="export-png">PNG</button>
+</div>
+{% endblock %}
+
+{% block scripts %}
+    <script src="{{ url_for('static', filename='js/api.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/plot_grid.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/plot_hooke.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/plot_simplex.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/export.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/history_detail.js') }}"></script>
+{% endblock %}

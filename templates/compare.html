@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block head %}
+    <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+{% endblock %}
+
+{% block title %}Сравнение{% endblock %}
+
+{% block content %}
+<h1>Сравнение методов</h1>
+
+<div class="card">
+    <h3>Методы для сравнения</h3>
+    <label><input type="checkbox" class="method-cb" value="simplex" checked> Симплекс</label>
+    <label><input type="checkbox" class="method-cb" value="grid" checked> Метод сетки</label>
+    <label><input type="checkbox" class="method-cb" value="hooke" checked> Хук-Дживс</label>
+    <input type="hidden" id="c1" value="1">
+    <input type="hidden" id="c2" value="3">
+</div>
+
+<div class="card">
+    <h3>Параметры метода сетки</h3>
+    <label>Шаг сетки h: <input type="number" id="grid-h" value="10"></label>
+    <p class="text-muted">Расстояние между соседними точками перебора по x1 и x2.
+       Меньше шаг — точнее результат, но больше вычислений.</p>
+</div>
+
+<div class="card">
+    <h3>Параметры метода Хука-Дживса</h3>
+    <label>Начальная точка x1_0: <input type="number" id="hooke-x0-1" value="0"></label>
+    <label>Начальная точка x2_0: <input type="number" id="hooke-x0-2" value="0"></label>
+    <label>Начальный шаг h0: <input type="number" id="hooke-h0" value="100"></label>
+    <label>Коэффициент уменьшения шага alpha (0…1): <input type="number" step="0.1" id="hooke-alpha" value="0.5"></label>
+    <label>Точность eps: <input type="number" step="0.001" id="hooke-eps" value="0.001"></label>
+    <p class="text-muted">
+        x1_0, x2_0 — начальная точка поиска.<br>
+        h0 — начальный размер шага.<br>
+        alpha — во сколько раз уменьшать шаг, когда улучшений нет.<br>
+        eps — точность остановки поиска.
+    </p>
+</div>
+
+<div class="card">
+    <h3>Параметры симплекс-метода</h3>
+    <p class="text-muted">Симплекс-метод не требует параметров — решает задачу точно.</p>
+</div>
+
+<button type="button" id="compare-btn">Сравнить</button>
+
+<div class="card">
+    <div id="plot" style="width:100%;height:600px"></div>
+</div>
+<div id="table"></div>
+{% endblock %}
+
+{% block scripts %}
+    <script src="{{ url_for('static', filename='js/api.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/plot_grid.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/plot_hooke.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/plot_compare.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/compare.js') }}"></script>
+{% endblock %}

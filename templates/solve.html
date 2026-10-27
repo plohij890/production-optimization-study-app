@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Решатель{% endblock %}
+
+{% block content %}
+<h1>Решатель</h1>
+
+<div id="task-summary" class="card"></div>
+
+<div class="tabs">
+    <button type="button" class="tab" data-method="simplex">Симплекс</button>
+    <button type="button" class="tab" data-method="grid">Сетка</button>
+    <button type="button" class="tab" data-method="hooke">Хук-Дживс</button>
+</div>
+<input type="hidden" id="method-current" value="simplex">
+
+<div id="method-params" class="card">
+    <div id="simplex-params">
+        <p class="text-muted">Симплекс-метод находит точное решение задачи линейного
+           программирования и не требует дополнительных параметров.</p>
+    </div>
+
+    <div id="grid-params" style="display:none">
+        <label>Шаг сетки h: <input type="number" id="h" value="10"></label>
+        <p class="text-muted">Расстояние между соседними точками перебора по x1 и x2.
+           Меньше шаг — точнее результат, но больше вычислений.</p>
+    </div>
+
+    <div id="hooke-params" style="display:none">
+        <label>Начальная точка x1_0: <input type="number" id="x1_0" value="0"></label>
+        <label>Начальная точка x2_0: <input type="number" id="x2_0" value="0"></label>
+        <label>Начальный шаг h0: <input type="number" id="h0" value="100"></label>
+        <label>Коэффициент уменьшения шага alpha (0…1): <input type="number" id="alpha" value="0.5" step="0.1"></label>
+        <label>Точность eps: <input type="number" id="eps" value="0.001" step="0.001"></label>
+        <p class="text-muted">
+            x1_0, x2_0 — координаты точки, из которой начинается поиск.<br>
+            h0 — начальный размер шага исследования.<br>
+            alpha — во сколько раз уменьшать шаг, когда улучшений нет (0 &lt; alpha &lt; 1).<br>
+            eps — минимальный шаг; при его достижении поиск останавливается (точность решения).
+        </p>
+    </div>
+</div>
+
+<button type="button" id="solve-btn" onclick="solve()">Решить</button>
+
+<div id="results" class="card">
+    <h3>Результаты</h3>
+    <p>x1: <span id="res-x1"></span> | x2: <span id="res-x2"></span> | F: <span id="res-f"></span></p>
+    <div id="plot" style="width:100%;height:600px;"></div>
+
+    <div id="simplex-table"></div>
+    <div id="simplex-controls" style="display:none">
+        <button id="simplex-prev">← Назад</button>
+        <button id="simplex-next">Вперёд →</button>
+        <span id="simplex-step-label">Шаг 0</span>
+    </div>
+
+    <pre id="trace-log"></pre>
+
+    <div id="export-buttons" class="mt-20">
+        <button onclick="exportRun('csv')">CSV</button>
+        <button onclick="exportRun('json')">JSON</button>
+        <button onclick="exportRun('png')">PNG</button>
+    </div>
+
+    <input type="hidden" id="run-id">
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/api.js') }}"></script>
+<script src="{{ url_for('static', filename='js/task_state.js') }}"></script>
+<script src="{{ url_for('static', filename='js/plot_grid.js') }}"></script>
+<script src="{{ url_for('static', filename='js/plot_hooke.js') }}"></script>
+<script src="{{ url_for('static', filename='js/plot_simplex.js') }}"></script>
+<script src="{{ url_for('static', filename='js/export.js') }}"></script>
+<script src="{{ url_for('static', filename='js/solve.js') }}"></script>
+{% endblock %}
