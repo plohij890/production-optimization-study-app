@@ -6,6 +6,7 @@ from copy import deepcopy
 import numpy as np
 
 MAX_GRID_POINTS = 3_000_000
+OBJECTIVES = ('max', 'min')
 
 DEFAULT_CONSTRAINTS = [
     {"a1": 0.02, "a2": 0.04, "b": 24},
@@ -16,6 +17,23 @@ DEFAULT_CONSTRAINTS = [
 def default_constraints():
     """Возвращает независимую копию ограничений по умолчанию."""
     return deepcopy(DEFAULT_CONSTRAINTS)
+
+
+def parse_objective(value):
+    """Проверяет направление оптимизации и возвращает 'max' или 'min'."""
+    if value is None or str(value).strip() == '':
+        return 'max'
+    objective = str(value).strip().lower()
+    if objective not in OBJECTIVES:
+        raise ValueError(
+            "Направление оптимизации должно быть 'max' (максимум) "
+            "или 'min' (минимум)")
+    return objective
+
+
+def objective_sign(objective):
+    """Возвращает 1 для максимума и -1 для минимума."""
+    return -1.0 if parse_objective(objective) == 'min' else 1.0
 
 
 def target_function(x1, x2, coeffs):
@@ -35,16 +53,64 @@ def is_feasible(x1, x2, constraints=None):
     return True
 
 
+def _as_finite_number(value, field):
+    """Приводит значение к конечному float или сообщает, какое поле некорректно."""
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        raise ValueError(f"Поле «{field}» должно быть числом") from None
+    if not math.isfinite(number):
+        raise ValueError(f"Поле «{field}» должно быть конечным числом")
+    return number
+
+
+def parse_constraints(raw):
+    """Проверяет список ограничений и приводит коэффициенты к float.
+
+    Принимает список словарей с полями a1, a2, b; необязательные name и unit
+    сохраняются для отображения. Пустой список допустим — тогда задача
+    решается без ограничений (только x1, x2 >= 0).
+    """
+    if raw is None:
+        return default_constraints()
+    if not isinstance(raw, list):
+        raise ValueError("Ограничения должны быть списком")
+
+    parsed = []
+    for index, item in enumerate(raw, start=1):
+        if not isinstance(item, dict):
+            raise ValueError(f"Ограничение №{index} должно быть описано словарём")
+
+        a1 = _as_finite_number(item.get('a1'), f"коэффициент a1 ограничения №{index}")
+        a2 = _as_finite_number(item.get('a2'), f"коэффициент a2 ограничения №{index}")
+        b = _as_finite_number(item.get('b'), f"запас b ограничения №{index}")
+
+        if a1 < 0 or a2 < 0:
+            raise ValueError(
+                f"Коэффициенты ограничения №{index} не могут быть отрицательными")
+        if b < 0:
+            raise ValueError(f"Запас ограничения №{index} не может быть отрицательным")
+
+        constraint = {"a1": a1, "a2": a2, "b": b}
+        if item.get('name'):
+            constraint["name"] = str(item['name'])
+        if item.get('unit'):
+            constraint["unit"] = str(item['unit'])
+        parsed.append(constraint)
+
+    return parsed
+
+
 def parse_coeffs(raw):
     """Проверяет коэффициенты задачи и подставляет ограничения по умолчанию."""
     if not isinstance(raw, dict) or 'c1' not in raw or 'c2' not in raw:
         raise ValueError("Необходимы коэффициенты c1 и c2")
 
-    constraints = raw.get('constraints')
     return {
-        "c1": float(raw['c1']),
-        "c2": float(raw['c2']),
-        "constraints": deepcopy(constraints) if constraints is not None else default_constraints(),
+        "c1": _as_finite_number(raw['c1'], 'c1'),
+        "c2": _as_finite_number(raw['c2'], 'c2'),
+        "objective": parse_objective(raw.get('objective')),
+        "constraints": parse_constraints(raw.get('constraints')),
     }
 
 

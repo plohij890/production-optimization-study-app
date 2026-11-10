@@ -3,6 +3,8 @@
 import math
 import time
 
+from solver.utils import objective_sign
+
 MAX_TRACE_POINTS = 5000
 
 
@@ -23,7 +25,7 @@ def _is_feasible(x1, x2, constraints):
 
 
 def solve_grid(coeffs, h, ranges, compact=True):
-    """Ищет максимум перебором точек сетки с шагом h внутри заданных диапазонов."""
+    """Ищет максимум или минимум перебором точек сетки с шагом h."""
     start_time = time.perf_counter()
     (x1_min, x1_max), (x2_min, x2_max) = ranges
     x1_values = _axis_values(x1_min, x1_max, h)
@@ -32,10 +34,12 @@ def solve_grid(coeffs, h, ranges, compact=True):
     constraints = coeffs.get('constraints') or []
     c1 = coeffs.get('c1', 0)
     c2 = coeffs.get('c2', 0)
+    sense = objective_sign(coeffs.get('objective'))
 
     total_count = len(x1_values) * len(x2_values)
     best_point = [0.0, 0.0]
-    best_value = -float('inf')
+    best_value = None
+    best_score = -float('inf')
 
     all_points = []
     best_history = []
@@ -51,7 +55,9 @@ def solve_grid(coeffs, h, ranges, compact=True):
 
             if feasible:
                 feasible_count += 1
-                if f > best_value:
+                score = sense * f
+                if best_value is None or score > best_score:
+                    best_score = score
                     best_value = f
                     best_point = [x1, x2]
                     best_history.append({'i': index, 'x1': x1, 'x2': x2, 'F': f})
@@ -63,6 +69,11 @@ def solve_grid(coeffs, h, ranges, compact=True):
                     if len(all_points) > MAX_TRACE_POINTS:
                         all_points = all_points[::2]
                         stride *= 2
+
+    if feasible_count == 0:
+        raise ValueError(
+            "Ни одна точка сетки не удовлетворяет ограничениям. "
+            "Увеличьте шаг, измените диапазоны перебора или проверьте задачу.")
 
     return {
         "best_point": best_point,

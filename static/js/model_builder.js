@@ -6,6 +6,7 @@ function collectHumanData() {
         product2_name: 'корпус приёмника',
         c1: value('h-c1'),
         c2: value('h-c2'),
+        objective: typeof getTaskObjective === 'function' ? getTaskObjective() : 'max',
         resources: [
             {
                 name: 'Время работы оборудования',

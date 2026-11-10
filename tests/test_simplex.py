@@ -73,6 +73,15 @@ def test_simplex_custom_constraints():
     assert res['best_value'] == 100.0
 
 
+def test_simplex_minimization():
+    coeffs = {"c1": -1, "c2": -3, "objective": "min",
+              "constraints": [{"a1": 1, "a2": 1, "b": 100}]}
+    res = solve_simplex(coeffs)
+
+    assert res['best_point'] == [0.0, 100.0]
+    assert res['best_value'] == -300.0
+
+
 def test_simplex_evaluations_equals_pivots():
     """Число вычислений равно числу пивотов и числу записей трассировки."""
     res = solve_simplex(_default_coeffs())
@@ -137,20 +146,19 @@ def test_simplex_endpoint_saves_run(auth_client):
     assert len(detail.json['trace']['iterations']) >= 1
 
 
-def test_simplex_export_csv(auth_client):
-    """CSV для симплекс-метода содержит столбец базиса."""
+def test_simplex_export_csv_is_session_file(auth_client):
+    """CSV для симплекс-метода содержит параметры сессии."""
     r = auth_client.post('/api/solve/simplex', json={'coeffs': {'c1': 1, 'c2': 3}}).json
     res = auth_client.get(f'/api/export/{r["run_id"]}.csv')
     assert res.status_code == 200
     text = res.data.decode('utf-8-sig')
-    assert 'basis' in text
-    assert 'RHS' in text
+    assert text.splitlines()[0] == 'section,field,index,value'
+    assert 'meta,method,,simplex' in text
+    assert 'task,c1,,1' in text
 
 
-def test_simplex_export_json(auth_client):
-    """JSON-экспорт содержит полный trace с таблицами."""
+def test_simplex_export_json_removed(auth_client):
+    """JSON-экспорт удалён из приложения."""
     r = auth_client.post('/api/solve/simplex', json={'coeffs': {'c1': 1, 'c2': 3}}).json
     res = auth_client.get(f'/api/export/{r["run_id"]}.json')
-    assert res.status_code == 200
-    assert res.json['method'] == 'simplex'
-    assert 'final_tableau' in res.json['trace']
+    assert res.status_code == 404

@@ -39,6 +39,19 @@ def register():
     return render_template('register.html')
 
 
+def safe_next_url(raw):
+    """Возвращает безопасный относительный адрес перехода после входа.
+
+    Внешние адреса и protocol-relative ссылки (//host, /\\host) отбрасываются,
+    чтобы параметр next не использовался для открытого редиректа.
+    """
+    if not raw or not raw.startswith('/'):
+        return '/'
+    if raw.startswith('//') or raw.startswith('/\\'):
+        return '/'
+    return raw
+
+
 @auth_bp.route('/login', methods=['GET', 'POST'])
 def login():
     """Выполняет вход по логину и паролю."""
@@ -46,7 +59,7 @@ def login():
         user = User.query.filter_by(username=request.form.get('username')).first()
         if user and user.check_password(request.form.get('password')):
             login_user(user, remember=True)
-            return redirect(request.args.get('next') or '/')
+            return redirect(safe_next_url(request.args.get('next')))
         flash('Неверный логин или пароль', 'error')
     return render_template('login.html')
 

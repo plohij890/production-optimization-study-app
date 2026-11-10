@@ -16,6 +16,18 @@ function loadTaskMeta() {
     return raw ? JSON.parse(raw) : null;
 }
 
+function getTaskObjective() {
+    const checked = document.querySelector('input[name="objective"]:checked');
+    return checked && checked.value === 'min' ? 'min' : 'max';
+}
+
+function setTaskObjective(value) {
+    const objective = value === 'min' ? 'min' : 'max';
+    const radio = document.querySelector(
+        `input[name="objective"][value="${objective}"]`);
+    if (radio) radio.checked = true;
+}
+
 function formatTaskNumber(value) {
     const number = Number(value);
     if (!Number.isFinite(number)) return String(value);
@@ -46,9 +58,10 @@ function renderTaskSummary(coeffs, containerId = 'task-summary') {
         : '<p class="text-muted">Используются ограничения по умолчанию: '
             + '0.02·x1 + 0.04·x2 ≤ 24, 0.1·x1 + 0.4·x2 ≤ 160.</p>';
 
+    const direction = coeffs.objective === 'min' ? 'min' : 'max';
     element.innerHTML = `<h3>Текущая задача</h3>
         <p>Целевая функция: F = ${formatTaskNumber(coeffs.c1)}·x1 + `
-        + `${formatTaskNumber(coeffs.c2)}·x2 → max</p>
+        + `${formatTaskNumber(coeffs.c2)}·x2 → ${direction}</p>
         <p>Ограничения:</p>${constraints}
         <p><a href="/task">Изменить задачу</a></p>`;
 }

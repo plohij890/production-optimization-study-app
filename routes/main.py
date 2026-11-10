@@ -1,6 +1,6 @@
 """Страницы приложения и управление профилем."""
 
-from flask import Blueprint, flash, redirect, render_template, request, url_for
+from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
 from extensions import db
@@ -96,5 +96,13 @@ def history_redirect():
 @main_bp.route('/history/<int:run_id>', methods=['GET'])
 @login_required
 def history_detail(run_id):
-    """Показывает детали сохранённого запуска."""
+    """Показывает детали сохранённого запуска.
+
+    Если запуск существует и принадлежит другому пользователю, страница
+    недоступна. Несуществующий запуск отдаётся страницей, которая сообщает
+    об ошибке при загрузке данных через API.
+    """
+    run = db.session.get(Run, run_id)
+    if run is not None and run.user_id != current_user.id:
+        abort(404)
     return render_template('history_detail.html')

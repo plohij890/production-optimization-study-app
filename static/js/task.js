@@ -2,6 +2,23 @@ document.addEventListener('DOMContentLoaded', () => {
     restoreTaskForm();
     const goButton = document.getElementById('go-solve-btn');
     if (goButton) goButton.addEventListener('click', goToSolve);
+
+    document.querySelectorAll('input[name="objective"]').forEach(radio => {
+        radio.addEventListener('change', () => {
+            if (!radio.checked) return;
+            const objective = getTaskObjective();
+            const coeffs = loadTaskCoeffs();
+            if (coeffs) {
+                coeffs.objective = objective;
+                saveTaskCoeffs(coeffs);
+            }
+            const meta = loadTaskMeta();
+            if (meta && meta.human) {
+                meta.human.objective = objective;
+                saveTaskCoeffs(null, meta);
+            }
+        });
+    });
 });
 
 async function goToSolve() {
@@ -15,10 +32,14 @@ function setFormValue(id, value) {
 }
 
 function restoreTaskForm() {
+    const coeffs = loadTaskCoeffs();
+    if (coeffs) setTaskObjective(coeffs.objective);
+
     const meta = loadTaskMeta();
     if (!meta || !meta.human) return;
 
     const human = meta.human;
+    if (!coeffs) setTaskObjective(human.objective || 'max');
     setFormValue('h-c1', human.c1);
     setFormValue('h-c2', human.c2);
 

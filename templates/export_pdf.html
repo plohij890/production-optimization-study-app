@@ -1,32 +1,187 @@
 <!DOCTYPE html>
+{% macro num(value, digits=2) -%}
+{%- if value is none -%}—{%- else -%}{{ ('%.' ~ digits ~ 'f')|format(value) }}{%- endif -%}
+{%- endmacro %}
+{% set direction = 'min' if coeffs.get('objective', 'max') == 'min' else 'max' %}
+{% set direction_word = 'минимум' if direction == 'min' else 'максимум' %}
 <html lang="ru">
-<head><meta charset="utf-8"><title>Отчёт</title></head>
+<head>
+    <meta charset="utf-8">
+    <title>Отчёт по решению задачи оптимизации</title>
+    <style>
+        @page { size: A4; margin: 18mm 16mm; }
+        body { font-family: "DejaVu Sans", sans-serif; font-size: 10.5pt; color: #111; line-height: 1.45; }
+        h1 { font-size: 18pt; margin: 0 0 4pt; }
+        h2 { font-size: 13pt; margin: 18pt 0 6pt; page-break-after: avoid; }
+        p { margin: 0 0 8pt; text-align: justify; }
+        table { border-collapse: collapse; width: 100%; font-size: 9pt; margin: 8pt 0 12pt; }
+        th, td { border: 1px solid #999; padding: 4pt 6pt; text-align: left; vertical-align: top; }
+        th { background: #eee; }
+        .muted { color: #666; }
+        .model { background: #f5f5f5; border-left: 3pt solid #999; padding: 8pt 10pt; margin: 8pt 0 12pt; }
+        .model p { margin: 0 0 4pt; text-align: left; }
+        .model ul { margin: 4pt 0 4pt 16pt; padding: 0; }
+        .result { font-weight: 600; }
+    </style>
+</head>
 <body>
     <h1>Отчёт по решению задачи оптимизации</h1>
-    <p>Пользователь: {{ username }}</p>
-    <p>Дата: {{ date }}</p>
-    <h2>Параметры</h2>
-    <p>Целевая функция: F = {{ coeffs }}</p>
-    <h2>Результат</h2>
-    <p>X: ({{ res_x1 }}, {{ res_x2 }}), F = {{ res_f }}</p>
-    <h2>История (первые 50)</h2>
+    <p class="muted">Пользователь: {{ username }} · Дата: {{ date }}</p>
+
+    <h2>1. Постановка задачи</h2>
+    <p>
+        Требуется определить ежедневный объём производства двух видов продукции —
+        корпусов усилителей (x1) и корпусов приёмников (x2), — обращающий
+        целевую функцию в {{ direction_word }} при ограничениях на ресурсы.
+        Коэффициенты целевой функции составляют {{ coeffs.c1 }} ден. ед. для
+        усилителя и {{ coeffs.c2 }} ден. ед. для приёмника. Произведённая
+        продукция может быть полностью продана.
+    </p>
+
+    <h2>2. Математическая модель</h2>
+    <div class="model">
+        <p>F = {{ coeffs.c1 }}·x1 + {{ coeffs.c2 }}·x2 → {{ direction }}</p>
+        {% if coeffs.constraints %}
+        <ul>
+            {% for con in coeffs.constraints %}
+            <li>
+                {{ con.a1 }}·x1 + {{ con.a2 }}·x2 ≤ {{ con.b }}
+                {% if con.get('name') %}
+                    <span class="muted">({{ con.get('name') }}{% if con.get('unit') %}, {{ con.get('unit') }}{% endif %})</span>
+                {% endif %}
+            </li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <p class="muted">Ограничения не заданы (x1, x2 ≥ 0).</p>
+        {% endif %}
+        <p>x1, x2 ≥ 0</p>
+    </div>
+
+    <h2>3. Метод решения</h2>
+    <p><strong>{{ report.method_title }}.</strong> {{ report.method_description }}</p>
+    {% if report.settings_text %}
+    <p>{{ report.settings_text }}</p>
+    {% endif %}
+
+    <h2>4. Результат</h2>
+    <p class="result">{{ report.result_text }}</p>
     <table>
-        <tr><th>Тип</th><th>Из</th><th>В</th><th>Доход</th><th>После</th><th>Шаги</th></tr>
-        {% for row in trace %}
-        <tr>
-            <td>{{ row.type }}</td>
-            <td>{{ row.from_point }}</td>
-            <td>{{ row.to_point }}</td>
-            <td>{{ row.value_before }}</td>
-            <td>{{ row.value_after }}</td>
-            <td>{{ row.step_sizes }}</td>
-        </tr>
-        {% endfor %}
+        <thead>
+            <tr>
+                <th>Показатель</th>
+                <th>Значение</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr><td>Корпуса усилителей, x1</td><td>{{ num(res_x1) }}</td></tr>
+            <tr><td>Корпуса приёмников, x2</td><td>{{ num(res_x2) }}</td></tr>
+            <tr><td>Значение целевой функции, F</td><td>{{ num(res_f) }} ден. ед.</td></tr>
+        </tbody>
     </table>
-    
+
+    <h2>5. Проверка ограничений</h2>
+    {% if report.checks %}
+    <table>
+        <thead>
+            <tr>
+                <th>Ресурс</th>
+                <th>Расход на план</th>
+                <th>Запас</th>
+                <th>Остаток</th>
+                <th>Комментарий</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for check in report.checks %}
+            <tr>
+                <td>{{ check.name }}{% if check.unit %} <span class="muted">({{ check.unit }})</span>{% endif %}</td>
+                <td>{{ check.usage }}</td>
+                <td>{{ check.available }}</td>
+                <td>{{ check.slack }}</td>
+                <td>{{ check.summary }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p class="muted">Ограничения не заданы.</p>
+    {% endif %}
+
+    <h2>6. Анализ чувствительности</h2>
+    {% if report.sensitivity %}
+    {% set sens = report.sensitivity %}
+    <p>Базовое значение целевой функции: <strong>{{ num(sens.base_F) }} ден. ед.</strong></p>
+    {% if sens.equipment %}
+    <p>
+        <strong>а) Сокращение времени изготовления на 10 %.</strong>
+        Оптимальное значение F составит {{ num(sens.equipment.F_new) }} ден. ед.,
+        изменение — {{ num(sens.equipment.gain) }} ден. ед. в день.
+        Теневая цена часа оборудования равна {{ num(sens.equipment.shadow_price) }} ден. ед./ч.
+        Допустимая стоимость модернизации, которая окупится за 100 дней работы,
+        составляет {{ num(sens.equipment.allowed_cost_100) }} ден. ед.
+    </p>
+    {% endif %}
+    {% if sens.income_plus %}
+    <p>
+        <strong>б) Увеличение {{ 'затрат' if direction == 'min' else 'дохода' }} на 10 %.</strong>
+        Оптимальное значение F составит {{ num(sens.income_plus.F_new) }} ден. ед.
+        (изменение {{ num(sens.income_plus.gain) }} ден. ед. в день).
+    </p>
+    {% endif %}
+    {% if sens.income_minus %}
+    <p>
+        <strong>в) Уменьшение {{ 'затрат' if direction == 'min' else 'дохода' }} на 10 %.</strong>
+        Оптимальное значение F составит {{ num(sens.income_minus.F_new) }} ден. ед.
+        (изменение {{ num(sens.income_minus.gain) }} ден. ед. в день).
+    </p>
+    {% endif %}
+    {% else %}
+    <p class="muted">
+        Анализ чувствительности недоступен: задача не имеет точного решения
+        симплекс-методом.
+    </p>
+    {% endif %}
+
+    <h2>7. Вывод</h2>
+    <p>{{ report.conclusion_text }}</p>
+
+    <h2>8. Ход вычислений (первые 50 шагов)</h2>
+    {% if trace %}
+    <table>
+        <thead>
+            <tr>
+                <th>Тип</th><th>Из</th><th>В</th><th>Было</th><th>Стало</th><th>Шаги</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for row in trace %}
+            <tr>
+                <td>{{ row.get('type') or '—' }}</td>
+                <td>
+                    {%- if row.get('from_point') -%}
+                        {{ row.get('from_point') }}
+                    {%- elif row.get('x1') is not none -%}
+                        ({{ row.get('x1') }}, {{ row.get('x2') }})
+                    {%- else -%}
+                        —
+                    {%- endif -%}
+                </td>
+                <td>{{ row.get('to_point') or '—' }}</td>
+                <td>{{ row.get('value_before') if row.get('value_before') is not none else (row.get('F') if row.get('F') is not none else '—') }}</td>
+                <td>{{ row.get('value_after') if row.get('value_after') is not none else '—' }}</td>
+                <td>{{ row.get('step_sizes') or '—' }}</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p class="muted">Трассировка пуста.</p>
+    {% endif %}
+
     {% if plot_base64 %}
-    <h2>График</h2>
-    <img src="{{ plot_base64 }}" alt="plot">
+    <h2>График решения</h2>
+    <img src="{{ plot_base64 }}" alt="График решения" style="max-width:100%">
     {% endif %}
 </body>
 </html>

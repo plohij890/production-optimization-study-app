@@ -1,7 +1,20 @@
 document.addEventListener('DOMContentLoaded', async () => {
     const runId = window.location.pathname.split('/').pop();
-    const response = await fetch(`/api/history/${runId}`);
-    const run = await response.json();
+
+    let run;
+    try {
+        const response = await fetch(`/api/history/${runId}`);
+        run = await response.json();
+
+        if (!response.ok) {
+            showError((run && run.error) || `Не удалось загрузить запуск (код ${response.status})`);
+            return;
+        }
+    } catch (error) {
+        showError('Не удалось загрузить запуск: ' + error.message);
+        return;
+    }
+
     const coeffs = run.coeffs || {};
 
     if (run.method === 'grid') {
@@ -27,10 +40,27 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('export-csv').onclick = () => {
         window.location.href = `/api/export/${runId}.csv`;
     };
-    document.getElementById('export-json').onclick = () => {
-        window.location.href = `/api/export/${runId}.json`;
-    };
     document.getElementById('export-png').onclick = () => {
         exportPlotAsPng('plot', `run_${runId}.png`);
     };
+    document.getElementById('export-pdf').onclick = () => {
+        exportRunPdf(runId);
+    };
 });
+
+function showError(message) {
+    const plot = document.getElementById('plot');
+    if (plot) {
+        plot.innerHTML = `<p class="text-muted">${message}</p>`;
+    }
+    ['simplex-table', 'trace-log'].forEach(id => {
+        const element = document.getElementById(id);
+        if (element) element.innerHTML = '';
+    });
+    ['export-csv', 'export-png', 'export-pdf'].forEach(id => {
+        const button = document.getElementById(id);
+        if (button) button.disabled = true;
+    });
+    const controls = document.getElementById('simplex-controls');
+    if (controls) controls.style.display = 'none';
+}

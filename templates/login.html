@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block content %}
-<form method="post" action="{{ url_for('auth.login') }}">
+<form method="post" action="{{ url_for('auth.login', next=request.args.get('next')) }}">
   <input name="username" placeholder="Логин" required>
   <input name="password" type="password" placeholder="Пароль" required>
   <button type="submit">Войти</button>

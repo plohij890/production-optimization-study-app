@@ -1,7 +1,5 @@
 """REST API: решение задач, сравнение методов, история и экспорт результатов."""
 
-import csv
-import io
 from datetime import datetime, timezone
 
 from flask import Blueprint, Response, jsonify, render_template, request
@@ -12,14 +10,21 @@ from models import Run, SensitivityResult
 from solver.grid import solve_grid
 from solver.hooke_jeeves import solve_hooke
 from solver.model_builder import build_coeffs_from_human, build_latex, build_model_text
+from solver.report import build_report
 from solver.sensitivity import (
     apply_equipment_delta,
     apply_income_delta,
     compute_shadow_price,
     payback_days,
 )
+from solver.session_io import parse_session_csv, session_to_csv
 from solver.simplex import solve_simplex
-from solver.utils import parse_coeffs, validate_grid_params, validate_hooke_params
+from solver.utils import (
+    objective_sign,
+    parse_coeffs,
+    validate_grid_params,
+    validate_hooke_params,
+)
 
 try:
     from weasyprint import HTML
@@ -60,6 +65,17 @@ def resolve_coeffs(data):
     if data.get('human') is not None:
         return build_coeffs_from_human(data['human'])
     return parse_coeffs(data.get('coeffs', {}))
+
+
+def request_number(data, key, default=0.0):
+    """Берёт числовое поле из JSON, подставляя значение по умолчанию."""
+    value = data.get(key, default)
+    if value is None or value == '':
+        return default
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        raise ValueError(f"Поле «{key}» должно быть числом") from None
 
 
 def run_method(method, coeffs, data=None):
@@ -124,10 +140,14 @@ def sensitivity_api():
     data = request.get_json() or {}
     base_run_id = data.get('base_run_id')
     method = data.get('method', 'grid')
-    delta_equip = float(data.get('delta_equip', 0.0))
-    delta_income = float(data.get('delta_income', 0.0))
+    delta_equip = request_number(data, 'delta_equip')
+    delta_income = request_number(data, 'delta_income')
 
     if base_run_id:
+        try:
+            base_run_id = int(base_run_id)
+        except (TypeError, ValueError):
+            raise ValueError("base_run_id должен быть целым числом") from None
         base_run = get_own_run(base_run_id)
         if base_run is None:
             return jsonify({"error": "Доступ запрещён"}), 403
@@ -159,7 +179,9 @@ def sensitivity_api():
     db.session.commit()
 
     base_value = base_result['best_value']
-    additional_income = new_result['best_value'] - base_value
+    sense = objective_sign(coeffs.get('objective'))
+    raw_change = new_result['best_value'] - base_value
+    additional_income = sense * raw_change
     base_capacity = coeffs['constraints'][0]['b']
 
     return jsonify({
@@ -178,10 +200,11 @@ def sensitivity_api():
         "deltas": {
             "delta_x1": new_result['best_point'][0] - base_result['best_point'][0],
             "delta_x2": new_result['best_point'][1] - base_result['best_point'][1],
-            "delta_F_abs": additional_income,
-            "delta_F_percent": (additional_income / base_value * 100) if base_value else 0,
+            "delta_F_abs": raw_change,
+            "delta_F_percent": (raw_change / abs(base_value) * 100) if base_value else 0,
         },
-        "shadow_price_capacity": compute_shadow_price(
+        "objective": 'min' if sense < 0 else 'max',
+        "shadow_price_capacity": sense * compute_shadow_price(
             base_value, new_result['best_value'], delta_equip, base_capacity),
         "additional_income_per_day": additional_income,
         "payback_days": payback_days(additional_income, data.get('modernization_cost')),
@@ -327,8 +350,15 @@ def compare_api():
 @login_required
 def get_history():
     """Возвращает историю запусков пользователя с постраничной выдачей."""
-    offset = int(request.args.get('offset', 0))
-    limit = min(int(request.args.get('limit', 5)), 100)
+    try:
+        offset = max(0, int(request.args.get('offset', 0)))
+    except (TypeError, ValueError):
+        offset = 0
+    try:
+        limit = int(request.args.get('limit', 5))
+    except (TypeError, ValueError):
+        limit = 5
+    limit = max(1, min(limit, 100))
 
     query = (Run.query
              .filter_by(user_id=current_user.id)
@@ -441,80 +471,86 @@ def export_pdf():
     if run is None:
         return jsonify({"error": "Доступ запрещён"}), 403
 
+    coeffs = run.get_coeffs()
+    report = build_report(
+        run.method,
+        coeffs,
+        [run.result_x1 or 0.0, run.result_x2 or 0.0],
+        run.result_F if run.result_F is not None else 0.0,
+        run.get_params(),
+    )
+
     rendered = render_template(
         'export_pdf.html',
         username=current_user.username,
         date=datetime.now(timezone.utc).isoformat(),
-        coeffs=run.get_coeffs(),
+        coeffs=coeffs,
         res_x1=run.result_x1,
         res_x2=run.result_x2,
         res_f=run.result_F,
+        report=report,
         trace=trace_rows(run),
         plot_base64=payload.get('plot_base64'),
     )
-    pdf = HTML(string=rendered).write_pdf()
+    try:
+        pdf = HTML(string=rendered).write_pdf()
+    except Exception as error:
+        return jsonify({
+            "error": f"Не удалось сформировать PDF: {error}",
+        }), 503
+
     return Response(pdf, mimetype='application/pdf', headers={
         'Content-Disposition': f'attachment;filename=run_{run_id}.pdf',
     })
 
 
+MAX_SESSION_FILE_SIZE = 1_000_000
+
+
 @api_bp.route('/export/<int:run_id>.csv')
 @login_required
 def export_csv(run_id):
-    """Выгружает трассировку запуска в CSV."""
+    """Выгружает сессию запуска в CSV-файл для последующей загрузки на сайт."""
     run = get_own_run(run_id)
     if run is None:
         return jsonify({"error": "Доступ запрещён"}), 403
 
-    output = io.StringIO()
-    output.write('\ufeff')
-    writer = csv.writer(output)
-    trace = run.get_trace()
-
-    if run.method == 'grid':
-        for row in trace.get('best_history', []):
-            writer.writerow([row['i'], row['x1'], row['x2'], row['F']])
-    elif run.method == 'simplex':
-        iterations = trace.get('iterations', [])
-        variables = iterations[0]['variables'] if iterations else ['x1', 'x2', 's1', 's2']
-        writer.writerow(['iteration', 'basis'] + variables + ['RHS'])
-        for iteration in iterations:
-            basis = iteration.get('basis', [])
-            for index, row in enumerate(iteration.get('tableau', [])):
-                label = basis[index] if index < len(basis) else 'Z'
-                writer.writerow([iteration.get('iteration'), label] + list(row))
-        final_basis = trace.get('final_basis', [])
-        for index, row in enumerate(trace.get('final_tableau', [])):
-            label = final_basis[index] if index < len(final_basis) else 'Z'
-            writer.writerow(['final', label] + list(row))
-    else:
-        for row in trace:
-            writer.writerow([
-                row.get('iteration'),
-                row.get('type'),
-                row.get('value_before'),
-                row.get('value_after'),
-            ])
-
-    return Response(output.getvalue(), mimetype='text/csv', headers={
-        'Content-Disposition': f'attachment;filename=run_{run_id}.csv',
+    content = '\ufeff' + session_to_csv(run.method, run.get_coeffs(), run.get_params())
+    return Response(content, mimetype='text/csv', headers={
+        'Content-Disposition': f'attachment;filename=session_{run_id}.csv',
     })
 
 
-@api_bp.route('/export/<int:run_id>.json')
+@api_bp.route('/session/import', methods=['POST'])
 @login_required
-def export_json(run_id):
-    """Выгружает запуск в JSON."""
-    run = get_own_run(run_id)
-    if run is None:
-        return jsonify({"error": "Доступ запрещён"}), 403
+def import_session():
+    """Восстанавливает сессию из CSV-файла и повторяет сохранённый расчёт."""
+    data = request.get_json(silent=True) or {}
+    content = data.get('csv')
+    if not isinstance(content, str) or not content.strip():
+        raise ValueError("Передайте содержимое CSV-файла в поле «csv»")
+    if len(content) > MAX_SESSION_FILE_SIZE:
+        raise ValueError("Файл сессии слишком большой")
+
+    method, coeffs, params = parse_session_csv(content)
+    method_data = {}
+    if method == 'grid':
+        method_data = {'grid_params': params}
+    elif method == 'hooke':
+        method_data = {'hooke_params': params}
+
+    result, used_params = run_method(method, coeffs, method_data)
+    run = save_run(method, coeffs, result, used_params)
+    db.session.commit()
+
     return jsonify({
         "id": run.id,
-        "method": run.method,
+        "run_id": run.id,
+        "method": method,
+        "coeffs": coeffs,
+        "method_params": used_params,
         "result_x1": run.result_x1,
         "result_x2": run.result_x2,
         "result_F": run.result_F,
-        "coeffs": run.get_coeffs(),
-        "method_params": run.get_params(),
-        "trace": run.get_trace(),
-    })
+        "trace": result['trace'],
+    }), 200

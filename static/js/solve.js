@@ -105,9 +105,16 @@ async function solve() {
         body: JSON.stringify(data)
     });
 
-    const responseData = await response.json();
-    if (responseData.error) {
-        alert('Ошибка: ' + responseData.error);
+    let responseData;
+    try {
+        responseData = await response.json();
+    } catch (error) {
+        alert(`Ошибка сервера (код ${response.status}). Попробуйте ещё раз.`);
+        return;
+    }
+
+    if (!response.ok || responseData.error) {
+        alert('Ошибка: ' + (responseData.error || `код ${response.status}`));
         return;
     }
 
@@ -145,7 +152,10 @@ async function solve() {
 
 async function exportRun(format) {
     const runId = document.getElementById('run-id').value;
-    if (!runId) return;
+    if (!runId) {
+        alert('Сначала выполните расчёт.');
+        return;
+    }
 
     if (format === 'png') {
         exportPlotAsPng('plot', `run_${runId}.png`);

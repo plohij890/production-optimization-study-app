@@ -72,6 +72,16 @@ def test_build_latex():
     assert 'x1, x2 >= 0' in build_model_text(coeffs)
 
 
+def test_build_minimization_direction():
+    data = dict(HUMAN)
+    data['objective'] = 'min'
+    coeffs = build_coeffs_from_human(data)
+
+    assert coeffs['objective'] == 'min'
+    assert '\\to \\min' in build_latex(coeffs)
+    assert '-> min' in build_model_text(coeffs)
+
+
 def test_endpoint_build(auth_client):
     res = auth_client.post('/api/model/build', json=HUMAN)
     assert res.status_code == 200

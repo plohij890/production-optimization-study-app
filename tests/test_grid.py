@@ -9,6 +9,15 @@ def test_grid_custom_constraints():
     assert result['best_point'] == [0.0, 100.0]
     assert result['best_value'] == 300.0
 
+def test_grid_minimization():
+    coeffs = {"c1": -1.0, "c2": -3.0, "objective": "min",
+              "constraints": [{"a1": 1.0, "a2": 1.0, "b": 100.0}]}
+    result = solve_grid(coeffs, 1.0, ((0, 100), (0, 100)))
+
+    assert result['best_point'] == [0.0, 100.0]
+    assert result['best_value'] == -300.0
+
+
 def test_grid_dynamic_range():
     from solver.utils import compute_ranges
     constraints = [{"a1": 0.02, "a2": 0.04, "b": 24}]

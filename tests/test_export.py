@@ -88,18 +88,24 @@ def test_export_pdf_returns_503_or_200(auth_client):
     res = auth_client.post('/api/export/pdf', json=payload)
     assert res.status_code in (200, 503)
 
-def test_export_csv_grid(auth_client):
+def test_export_csv_is_session_file(auth_client):
+    """CSV содержит параметры сессии и пригоден для повторной загрузки."""
     r = auth_client.post('/api/solve/grid', json={'coeffs': {'c1': 1, 'c2': 3}, 'h': 10}).json
     res = auth_client.get(f'/api/export/{r["run_id"]}.csv')
     assert res.status_code == 200
     assert res.headers['Content-Type'] == 'text/csv; charset=utf-8'
     assert res.data.startswith(b'\xef\xbb\xbf')
 
-def test_export_json(auth_client):
+    text = res.data.decode('utf-8-sig')
+    assert text.splitlines()[0] == 'section,field,index,value'
+    assert 'meta,method,,grid' in text
+    assert 'constraint,a1,1,0.02' in text
+    assert 'params,h,,10' in text
+
+def test_export_json_removed(auth_client):
     r = auth_client.post('/api/solve/grid', json={'coeffs': {'c1': 1, 'c2': 3}, 'h': 10}).json
     res = auth_client.get(f'/api/export/{r["run_id"]}.json')
-    assert res.status_code == 200
-    assert res.json['method'] == 'grid'
+    assert res.status_code == 404
 
 def test_export_other_user(auth_client, app):
     from models import User, Run

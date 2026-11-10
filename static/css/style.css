@@ -41,7 +41,13 @@ a:hover { text-decoration: underline; }
     gap: 24px;
     z-index: 100;
 }
-.logo { font-weight: 700; font-size: 18px; color: var(--accent); }
+.logo {
+    font-weight: 800;
+    font-size: 18px;
+    letter-spacing: 0.12em;
+    color: var(--text);
+}
+.logo:hover { color: var(--accent); text-decoration: none; }
 .nav { display: flex; gap: 20px; flex: 1; }
 .nav a { color: var(--text); }
 .nav a.active { color: var(--accent); font-weight: 600; }
@@ -59,7 +65,7 @@ a:hover { text-decoration: underline; }
 
 label { display: block; margin-bottom: 12px; }
 input[type="text"], input[type="number"], input[type="password"],
-select, textarea {
+input[type="file"], select, textarea {
     padding: 8px 12px;
     border: 1px solid var(--border);
     border-radius: 6px;
@@ -164,6 +170,21 @@ tr:hover { background: var(--bg-secondary); }
 .text-center { text-align: center; }
 .mt-20 { margin-top: 20px; }
 .mb-20 { margin-bottom: 20px; }
+
+.info-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+    margin-top: 20px;
+}
+.info-grid .card {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 0;
+}
+.info-grid .card h3 { margin-top: 0; }
+.info-grid .card p { flex: 1; line-height: 1.55; }
+.card-link { font-weight: 600; }
 
 .product-grid {
     display: grid;

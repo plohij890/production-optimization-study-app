@@ -4,10 +4,12 @@
 расход ресурса на каждый продукт), а этот модуль превращает их в стандартный
 набор коэффициентов для солверов:
 
-    F = c1*x1 + c2*x2 -> max
+    F = c1*x1 + c2*x2 -> max (или min)
     a1*x1 + a2*x2 <= b  для каждого ресурса
     x1, x2 >= 0
 """
+
+from solver.utils import parse_objective
 
 MAX_RESOURCES = 10
 
@@ -41,6 +43,7 @@ def build_coeffs_from_human(data):
 
         {
           "c1": 1.0, "c2": 3.0,
+          "objective": "max" | "min",
           "resources": [
             {"name": "...", "unit": "...", "available": 24,
              "usage1": 0.02, "usage2": 0.04},
@@ -58,6 +61,7 @@ def build_coeffs_from_human(data):
     c2 = _as_number(data.get('c2'), 'доход за второй продукт (c2)')
     if c1 < 0 or c2 < 0:
         raise ValueError("Доход за продукт не может быть отрицательным")
+    objective = parse_objective(data.get('objective'))
 
     resources = data.get('resources')
     if not isinstance(resources, list) or len(resources) == 0:
@@ -92,12 +96,26 @@ def build_coeffs_from_human(data):
             "unit": unit,
         })
 
-    return {"c1": c1, "c2": c2, "constraints": constraints}
+    return {
+        "c1": c1,
+        "c2": c2,
+        "objective": objective,
+        "constraints": constraints,
+    }
+
+
+def _direction(coeffs):
+    """Возвращает направление оптимизации для текста модели."""
+    return 'min' if coeffs.get('objective') == 'min' else 'max'
 
 
 def build_latex(coeffs):
     """LaTeX-представление модели для отображения через MathJax."""
-    lines = ["F = %s x_1 + %s x_2 \\to \\max" % (_fmt(coeffs['c1']), _fmt(coeffs['c2']))]
+    direction = _direction(coeffs)
+    lines = [
+        "F = %s x_1 + %s x_2 \\to \\%s"
+        % (_fmt(coeffs['c1']), _fmt(coeffs['c2']), direction)
+    ]
     for con in coeffs['constraints']:
         lines.append("%s x_1 + %s x_2 \\le %s" % (_fmt(con['a1']), _fmt(con['a2']), _fmt(con['b'])))
     lines.append("x_1, x_2 \\ge 0")
@@ -106,7 +124,10 @@ def build_latex(coeffs):
 
 def build_model_text(coeffs):
     """Та же модель в обычном текстовом виде."""
-    lines = ["F = %s*x1 + %s*x2 -> max" % (_fmt(coeffs['c1']), _fmt(coeffs['c2']))]
+    lines = [
+        "F = %s*x1 + %s*x2 -> %s"
+        % (_fmt(coeffs['c1']), _fmt(coeffs['c2']), _direction(coeffs))
+    ]
     for con in coeffs['constraints']:
         label = con.get('name')
         suffix = f"   ({label})" if label else ""

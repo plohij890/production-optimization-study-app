@@ -1,4 +1,4 @@
-const METHOD_LABELS = { grid: 'Метод сетки', hooke: 'Хук-Дживс', simplex: 'Симплекс' };
+const COMPARE_METHOD_LABELS = { grid: 'Метод сетки', hooke: 'Хук-Дживс', simplex: 'Симплекс' };
 
 function selectedMethods() {
     return Array.from(document.querySelectorAll('.method-cb:checked')).map(item => item.value);
@@ -55,7 +55,7 @@ async function compare() {
                 ? `${summary.evaluations} (${summary.evaluations_kind})`
                 : summary.evaluations;
             return `<tr>
-                <td>${METHOD_LABELS[method]}</td>
+                <td>${COMPARE_METHOD_LABELS[method] || method}</td>
                 <td>${summary.x1.toFixed(2)}</td>
                 <td>${summary.x2.toFixed(2)}</td>
                 <td>${summary.F.toFixed(2)}</td>

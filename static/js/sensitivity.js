@@ -75,12 +75,14 @@ function displayResults(data, method) {
 
     const shadowPrice = data.shadow_price_capacity;
     const payback = data.payback_days;
+    const isMin = base.coeffs && base.coeffs.objective === 'min';
+    const benefitLabel = isMin ? 'Улучшение целевой функции' : 'Прирост прибыли';
 
     document.getElementById('sensitivity-info').innerHTML = `
         <p>Метод пересчёта: <strong>${methodCaption(method)}</strong></p>
         <p>Цена единицы первого ресурса:
             ${shadowPrice != null ? shadowPrice.toFixed(2) : '—'} ден.ед.</p>
-        <p>Прирост прибыли: ${(data.additional_income_per_day || 0).toFixed(2)} ден.ед.</p>
+        <p>${benefitLabel}: ${(data.additional_income_per_day || 0).toFixed(2)} ден.ед.</p>
         <p>Срок окупаемости:
             ${payback != null ? payback.toFixed(2) + ' дн.' : 'не рассчитан'}</p>
     `;
@@ -156,7 +158,7 @@ async function loadHistory() {
         document.getElementById('history').innerHTML = '<h3>История</h3><ul>'
             + items.map(item => `<li>${new Date(item.created_at).toLocaleString('ru-RU')}: `
                 + `${METHOD_LABELS[item.new_method] || item.new_method}, `
-                + `Δ времени ${item.delta_equip}%, Δ дохода ${item.delta_income}%, `
+                + `Δ времени ${item.delta_equip}%, Δ коэффициентов ${item.delta_income}%, `
                 + `F = ${(item.new_result_F || 0).toFixed(2)}</li>`).join('')
             + '</ul>';
     } catch (error) {

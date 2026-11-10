@@ -36,6 +36,29 @@ def test_index_anonymous(client):
 def test_index_authenticated(auth_client):
     assert auth_client.get('/').status_code == 200
 
+def test_index_has_task_and_method_cards(client):
+    response = client.get('/')
+    page = response.data.decode('utf-8')
+    assert 'ОПР' in page
+    for title in ('Постановка задачи', 'Симплекс-метод',
+                  'Метод прямого перебора по сетке', 'Метод Хука–Дживса'):
+        assert title in page
+
+def test_solve_has_session_import_and_no_json_export(auth_client):
+    response = auth_client.get('/solve')
+    page = response.data.decode('utf-8')
+    assert 'session-file' in page
+    assert 'Загрузить сохранённую сессию' in page
+    assert 'load-session-btn' not in page
+    assert 'Сохранить сессию (CSV)' in page
+    assert "exportRun('json')" not in page
+
+def test_history_detail_has_no_json_export(auth_client):
+    response = auth_client.get('/history/1')
+    page = response.data.decode('utf-8')
+    assert 'export-json' not in page
+    assert 'Скачать сессию (CSV)' in page
+
 def test_solve_requires_login(client):
     assert client.get('/solve').status_code == 302
 
@@ -62,6 +85,16 @@ def test_history_redirects(auth_client):
 def test_task_page(auth_client):
     response = auth_client.get('/task')
     assert response.status_code == 200
+
+def test_task_page_has_objective_switcher(auth_client):
+    response = auth_client.get('/task')
+    page = response.data.decode('utf-8')
+
+    assert 'name="objective"' in page
+    assert 'value="max"' in page
+    assert 'value="min"' in page
+    assert 'Минимум' in page
+
 
 def test_task_page_loads_js(auth_client):
     response = auth_client.get('/task')

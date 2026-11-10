@@ -1,7 +1,7 @@
 """Табличный симплекс-метод для задачи линейного программирования.
 
 Задача:
-    F = c1*x1 + c2*x2 -> max
+    F = c1*x1 + c2*x2 -> max (или min)
     a11*x1 + a12*x2 <= b1
     a21*x1 + a22*x2 <= b2
     x1, x2 >= 0
@@ -17,7 +17,7 @@ m slack-переменных и столбец RHS. Количество стр�
 
 import time
 
-from solver.utils import default_constraints
+from solver.utils import default_constraints, objective_sign
 
 EPS = 1e-9
 
@@ -41,32 +41,33 @@ def _to_integer_row(a1, a2, b):
     return vals
 
 
-def _extract_point(tableau, m, n):
+def _extract_point(tableau, basis, n):
     """Извлекает значения переменных решения из финальной таблицы.
 
-    Каждой строке соответствует одна базисная переменная. Если ею оказалась
-    переменная решения (x1 или x2), её значение равно RHS этой строки.
+    Каждой строке соответствует одна базисная переменная (её имя хранится
+    в списке basis). Если ею оказалась переменная решения (x1 или x2),
+    её значение равно RHS этой строки.
     """
     point = [0.0] * n
-    for i in range(m):
-        for j in range(n):
-            if abs(tableau[i][j] - 1.0) < 1e-7 and all(
-                abs(tableau[k][j]) < 1e-7 for k in range(m) if k != i
-            ):
-                point[j] = tableau[i][-1]
-                break
+    for i, name in enumerate(basis):
+        if name == 'x1':
+            point[0] = tableau[i][-1]
+        elif name == 'x2':
+            point[1] = tableau[i][-1]
     return point
 
 
 def solve_simplex(coeffs, max_iterations=100):
-    """Решает задачу максимизации табличным симплекс-методом.
+    """Решает задачу максимизации или минимизации табличным симплекс-методом.
 
-    coeffs: {"c1", "c2", "constraints": [{"a1", "a2", "b"}, ...]}
+    coeffs: {"c1", "c2", "objective": "max"|"min",
+             "constraints": [{"a1", "a2", "b"}, ...]}
 
     Возвращает словарь с оптимальной точкой, значением F, числом итераций
     (пивотов) и трассировкой всех промежуточных таблиц.
     """
     start_time = time.perf_counter()
+    sense = objective_sign(coeffs.get('objective'))
 
     c = [float(coeffs.get('c1', 0.0)), float(coeffs.get('c2', 0.0))]
 
@@ -116,11 +117,18 @@ def solve_simplex(coeffs, max_iterations=100):
     pivots = 0
     while pivots < max_iterations:
         pivot_col = -1
-        min_val = -EPS
-        for j in range(n + m):
-            if tableau[m][j] < min_val:
-                min_val = tableau[m][j]
-                pivot_col = j
+        if sense > 0:
+            extreme = -EPS
+            for j in range(n + m):
+                if tableau[m][j] < extreme:
+                    extreme = tableau[m][j]
+                    pivot_col = j
+        else:
+            extreme = EPS
+            for j in range(n + m):
+                if tableau[m][j] > extreme:
+                    extreme = tableau[m][j]
+                    pivot_col = j
         if pivot_col == -1:
             break
 
@@ -134,7 +142,9 @@ def solve_simplex(coeffs, max_iterations=100):
                     best_ratio = ratio
                     pivot_row = i
         if pivot_row == -1:
-            raise ValueError("Задача неограничена: целевая функция не имеет максимума")
+            direction = 'минимума' if sense < 0 else 'максимума'
+            raise ValueError(
+                f"Задача неограничена: целевая функция не имеет {direction}")
 
         entering = variables[pivot_col]
         leaving = basis[pivot_row]
@@ -156,7 +166,7 @@ def solve_simplex(coeffs, max_iterations=100):
         basis[pivot_row] = entering
         pivots += 1
 
-    point = _extract_point(tableau, m, n)
+    point = _extract_point(tableau, basis, n)
     best_value = tableau[m][-1]
 
     result = {

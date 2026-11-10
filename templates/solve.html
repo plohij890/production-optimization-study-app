@@ -10,6 +10,14 @@
     {% include "_method_tabs.html" %}
 </div>
 
+<div class="card">
+    <h3>Загрузить сохранённую сессию</h3>
+    <p class="text-muted">Выберите CSV-файл, сохранённый ранее кнопкой
+       «Сохранить сессию». Задача и параметры метода восстановятся, расчёт
+       выполнится заново.</p>
+    <input type="file" id="session-file" accept=".csv,text/csv">
+</div>
+
 <button type="button" id="solve-btn" onclick="solve()">Решить</button>
 
 <div id="results" class="card">
@@ -27,9 +35,9 @@
     <pre id="trace-log"></pre>
 
     <div id="export-buttons" class="mt-20">
-        <button onclick="exportRun('csv')">CSV</button>
-        <button onclick="exportRun('json')">JSON</button>
-        <button onclick="exportRun('png')">PNG</button>
+        <button onclick="exportRun('csv')">Сохранить сессию (CSV)</button>
+        <button onclick="exportRun('png')">Скачать график (PNG)</button>
+        <button onclick="exportRunPdf(document.getElementById('run-id').value)">Скачать отчёт (PDF)</button>
     </div>
 
     <input type="hidden" id="run-id">
@@ -45,5 +53,6 @@
 <script src="{{ url_for('static', filename='js/plot_simplex.js') }}"></script>
 <script src="{{ url_for('static', filename='js/export.js') }}"></script>
 <script src="{{ url_for('static', filename='js/method_controls.js') }}"></script>
+<script src="{{ url_for('static', filename='js/session_import.js') }}"></script>
 <script src="{{ url_for('static', filename='js/solve.js') }}"></script>
 {% endblock %}

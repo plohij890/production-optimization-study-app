@@ -1,8 +1,13 @@
-"""Метод Хука-Дживса для задачи максимизации с ограничениями."""
+"""Метод Хука-Дживса для поиска максимума или минимума с ограничениями."""
 
 import time
 
-from solver.utils import default_constraints, is_feasible, target_function
+from solver.utils import (
+    default_constraints,
+    is_feasible,
+    objective_sign,
+    target_function,
+)
 
 DIRECTIONS = [
     (1, 0), (-1, 0), (0, 1), (0, -1),
@@ -28,18 +33,23 @@ def penalty(point, constraints=None, penalty_coef=1e4):
 
 
 def evaluate(point, coeffs, penalty_coef):
-    """Возвращает целевое значение, штрафное значение, штраф и признак допустимости."""
+    """Возвращает F, штрафную оценку, штраф и признак допустимости.
+
+    Штрафная оценка всегда максимизируется: для задачи минимизации она равна
+    -F - штраф, поэтому все сравнения в поиске остаются однотипными.
+    """
     base = target_function(point[0], point[1], coeffs)
     constraints = coeffs.get('constraints')
     if constraints is None:
         constraints = default_constraints()
     pen = penalty(point, constraints, penalty_coef)
     feasible = is_feasible(point[0], point[1], constraints)
-    return base, base - pen, pen, feasible
+    score = objective_sign(coeffs.get('objective')) * base - pen
+    return base, score, pen, feasible
 
 
 def solve_hooke(coeffs, x0, h0, alpha=0.5, eps=1e-3, penalty_coef=1e4):
-    """Ищет максимум методом Хука-Дживса, начиная из точки x0.
+    """Ищет максимум или минимум методом Хука-Дживса, начиная из точки x0.
 
     Выполняет исследовательский поиск по набору направлений, затем пробует
     шаг по образцу; если улучшения нет, дробит шаг в alpha раз до eps.
@@ -50,55 +60,60 @@ def solve_hooke(coeffs, x0, h0, alpha=0.5, eps=1e-3, penalty_coef=1e4):
     iterations = 0
     evaluations = 0
     trace = []
-    best_point = list(x0)
-    best_value = -float('inf')
+    best_point = list(x_best)
+    best_value = None
+    best_score = -float('inf')
 
-    def record(point, value):
-        nonlocal best_point, best_value
-        if value > best_value:
+    def record(point, score, actual):
+        nonlocal best_point, best_value, best_score
+        if score > best_score:
             best_point = list(point)
-            best_value = value
+            best_value = actual
+            best_score = score
 
-    f_actual, f_penalty, _, _ = evaluate(x_best, coeffs, penalty_coef)
+    f_actual, f_score, _, _ = evaluate(x_best, coeffs, penalty_coef)
     evaluations += 1
-    record(x_best, f_penalty)
+    record(x_best, f_score, f_actual)
 
     while step[0] > eps or step[1] > eps:
         iterations += 1
         base = list(x_best)
-        base_penalty = f_penalty
+        base_actual = f_actual
+        base_score = f_score
         exploratory = list(base)
-        exploratory_penalty = base_penalty
-        exploratory_actual = f_actual
+        exploratory_score = base_score
+        exploratory_actual = base_actual
         probes = []
 
         for dx, dy in DIRECTIONS:
             trial = [exploratory[0] + dx * step[0], exploratory[1] + dy * step[1]]
             trial = [max(0.0, trial[0]), max(0.0, trial[1])]
-            trial_actual, trial_penalty, _, trial_feasible = evaluate(trial, coeffs, penalty_coef)
+            trial_actual, trial_score, _, trial_feasible = evaluate(
+                trial, coeffs, penalty_coef)
             evaluations += 1
             probes.append({
                 'x1': trial[0],
                 'x2': trial[1],
-                'F_penalty': trial_penalty,
+                'F': trial_actual,
+                'score': trial_score,
                 'feasible': trial_feasible,
             })
-            record(trial, trial_penalty)
+            record(trial, trial_score, trial_actual)
 
-            if trial_penalty > exploratory_penalty:
+            if trial_score > exploratory_score:
                 exploratory = list(trial)
-                exploratory_penalty = trial_penalty
+                exploratory_score = trial_score
                 exploratory_actual = trial_actual
 
-        if exploratory_penalty <= base_penalty:
+        if exploratory_score <= base_score:
             step = [value * alpha for value in step]
             trace.append({
                 'iteration': iterations,
                 'type': 'shrink',
                 'from_point': base,
                 'to_point': base,
-                'value_before': base_penalty,
-                'value_after': base_penalty,
+                'value_before': base_actual,
+                'value_after': base_actual,
                 'step_sizes': list(step),
                 'probes': probes.copy(),
             })
@@ -106,44 +121,46 @@ def solve_hooke(coeffs, x0, h0, alpha=0.5, eps=1e-3, penalty_coef=1e4):
 
         x_best = list(exploratory)
         f_actual = exploratory_actual
-        f_penalty = exploratory_penalty
+        f_score = exploratory_score
         trace.append({
             'iteration': iterations,
             'type': 'exploratory',
             'from_point': base,
             'to_point': exploratory,
-            'value_before': base_penalty,
-            'value_after': exploratory_penalty,
+            'value_before': base_actual,
+            'value_after': exploratory_actual,
             'step_sizes': list(step),
             'probes': probes.copy(),
         })
 
         pattern = [exploratory[i] + (exploratory[i] - base[i]) for i in range(2)]
         pattern = [max(0.0, pattern[0]), max(0.0, pattern[1])]
-        pattern_actual, pattern_penalty, _, pattern_feasible = evaluate(pattern, coeffs, penalty_coef)
+        pattern_actual, pattern_score, _, pattern_feasible = evaluate(
+            pattern, coeffs, penalty_coef)
         evaluations += 1
-        record(pattern, pattern_penalty)
+        record(pattern, pattern_score, pattern_actual)
 
         trace.append({
             'iteration': iterations,
             'type': 'pattern',
             'from_point': exploratory,
             'to_point': pattern,
-            'value_before': exploratory_penalty,
-            'value_after': pattern_penalty,
+            'value_before': exploratory_actual,
+            'value_after': pattern_actual,
             'step_sizes': list(step),
             'probes': [{
                 'x1': pattern[0],
                 'x2': pattern[1],
-                'F_penalty': pattern_penalty,
+                'F': pattern_actual,
+                'score': pattern_score,
                 'feasible': pattern_feasible,
             }],
         })
 
-        if pattern_penalty > exploratory_penalty:
+        if pattern_score > exploratory_score:
             x_best = list(pattern)
             f_actual = pattern_actual
-            f_penalty = pattern_penalty
+            f_score = pattern_score
         else:
             step = [value * alpha for value in step]
             trace.append({
@@ -151,11 +168,14 @@ def solve_hooke(coeffs, x0, h0, alpha=0.5, eps=1e-3, penalty_coef=1e4):
                 'type': 'shrink',
                 'from_point': exploratory,
                 'to_point': exploratory,
-                'value_before': exploratory_penalty,
-                'value_after': exploratory_penalty,
+                'value_before': exploratory_actual,
+                'value_after': exploratory_actual,
                 'step_sizes': list(step),
                 'probes': [],
             })
+
+    if best_value is None:
+        best_value = f_actual
 
     return {
         'best_point': best_point,
