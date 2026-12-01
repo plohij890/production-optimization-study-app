@@ -30,8 +30,7 @@ def register():
             flash('Логин уже занят', 'error')
             return redirect(url_for('auth.register'))
 
-        user = User(username=username)
-        user.set_password(password)
+        user = User.create(username, password)
         db.session.add(user)
         db.session.commit()
         login_user(user)
@@ -56,8 +55,9 @@ def safe_next_url(raw):
 def login():
     """Выполняет вход по логину и паролю."""
     if request.method == 'POST':
-        user = User.query.filter_by(username=request.form.get('username')).first()
-        if user and user.check_password(request.form.get('password')):
+        user = User.authenticate(request.form.get('username'),
+                                 request.form.get('password'))
+        if user is not None:
             login_user(user, remember=True)
             return redirect(safe_next_url(request.args.get('next')))
         flash('Неверный логин или пароль', 'error')
