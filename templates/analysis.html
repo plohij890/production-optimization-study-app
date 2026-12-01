@@ -35,10 +35,11 @@
     </fieldset>
 
     <fieldset>
-        <legend>Изменение коэффициентов целевой функции</legend>
+        <legend>Изменение дохода от продажи каждого изделия</legend>
         <input type="range" id="delta-income" min="-50" max="50" step="5" value="0">
         <span id="delta-income-label">0%</span>
-        <p class="text-muted">На сколько процентов изменятся коэффициенты c1 и c2.</p>
+        <p class="text-muted">На сколько процентов изменится доход от продажи
+           каждого изделия (коэффициенты c1 и c2).</p>
     </fieldset>
 
     <fieldset>
@@ -65,7 +66,7 @@
     <div id="analysis-export-buttons" class="mt-20">
         <button onclick="exportAnalysis('csv')">Сохранить сессию (CSV)</button>
         <button onclick="exportAnalysis('png')">Скачать график (PNG)</button>
-        <button onclick="exportAnalysisPdf()">Скачать отчёт с анализом (PDF)</button>
+        <button onclick="exportAnalysisPdf()">Скачать отчёт (PDF)</button>
     </div>
     <input type="hidden" id="analysis-run-id">
 </div>

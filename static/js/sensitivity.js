@@ -154,7 +154,7 @@ function displayResults(data, method) {
     if (summaryBox) {
         if (data.summary) {
             summaryBox.hidden = false;
-            summaryBox.innerHTML = `<h4>Вывод словами</h4><p>${data.summary}</p>`;
+            summaryBox.innerHTML = `<h4>Вывод</h4><p>${data.summary}</p>`;
         } else {
             summaryBox.hidden = true;
             summaryBox.innerHTML = '';

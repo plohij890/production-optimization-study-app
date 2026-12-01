@@ -30,22 +30,39 @@
 
     <h2>1. Постановка задачи</h2>
     <p>
-        Требуется определить ежедневный объём производства двух видов продукции —
-        корпусов усилителей (x1) и корпусов приёмников (x2), — обращающий
-        целевую функцию в {{ direction_word }} при ограничениях на ресурсы.
-        Коэффициенты целевой функции составляют {{ coeffs.c1 }} ден. ед. для
-        усилителя и {{ coeffs.c2 }} ден. ед. для приёмника. Произведённая
-        продукция может быть полностью продана.
+        Фирма производит корпуса двух популярных приборов — усилителя и приёмника.
+        Требуется определить ежедневный объём производства корпусов каждого вида,
+        обращающий целевую функцию в {{ direction_word }} при ограничениях на
+        доступные ресурсы. Произведённая продукция может быть полностью продана.
     </p>
+    <p>
+        Доход фирмы составляет {{ '%g'|format(coeffs.c1) }} ден. ед. за один корпус усилителя
+        и {{ '%g'|format(coeffs.c2) }} ден. ед. за один корпус приёмника.
+    </p>
+    {% if coeffs.constraints %}
+    <p>Расход ресурсов на один корпус:</p>
+    <ul>
+        {% for con in coeffs.constraints %}
+        <li>
+            «{{ con.get('name') or ('Ресурс ' ~ loop.index) }}» —
+            {{ '%g'|format(con.a1) }}{% if con.get('unit') %} {{ con.get('unit') }}{% endif %}
+            на усилитель и
+            {{ '%g'|format(con.a2) }}{% if con.get('unit') %} {{ con.get('unit') }}{% endif %}
+            на приёмник; ежедневный запас —
+            {{ '%g'|format(con.b) }}{% if con.get('unit') %} {{ con.get('unit') }}{% endif %}.
+        </li>
+        {% endfor %}
+    </ul>
+    {% endif %}
 
     <h2>2. Математическая модель</h2>
     <div class="model">
-        <p>F = {{ coeffs.c1 }}·x1 + {{ coeffs.c2 }}·x2 → {{ direction }}</p>
+        <p>F = {{ '%g'|format(coeffs.c1) }}·x1 + {{ '%g'|format(coeffs.c2) }}·x2 → {{ direction }}</p>
         {% if coeffs.constraints %}
         <ul>
             {% for con in coeffs.constraints %}
             <li>
-                {{ con.a1 }}·x1 + {{ con.a2 }}·x2 ≤ {{ con.b }}
+                {{ '%g'|format(con.a1) }}·x1 + {{ '%g'|format(con.a2) }}·x2 ≤ {{ '%g'|format(con.b) }}
                 {% if con.get('name') %}
                     <span class="muted">({{ con.get('name') }}{% if con.get('unit') %}, {{ con.get('unit') }}{% endif %})</span>
                 {% endif %}
@@ -108,11 +125,10 @@
     <p class="muted">Ограничения не заданы.</p>
     {% endif %}
 
+    <h2>6. Вывод</h2>
     {% if report.show_sensitivity %}
-    <h2>6. Анализ чувствительности</h2>
     {% if report.sensitivity %}
     {% set sens = report.sensitivity %}
-    <p>Базовое значение целевой функции: <strong>{{ num(sens.base_F) }} ден. ед.</strong></p>
     {% if sens.equipment %}
     <p><strong>а)</strong> {{ sens.equipment.text }}</p>
     {% endif %}
@@ -125,6 +141,9 @@
     {% if sens.income %}
     <p><strong>б)</strong> {{ sens.income.text }}</p>
     {% endif %}
+    {% if sens.verdict %}
+    <p>{{ sens.verdict }}</p>
+    {% endif %}
     {% if not sens.equipment and not sens.income and not sens.income_plus and not sens.income_minus %}
     <p class="muted">Изменения условий не заданы.</p>
     {% endif %}
@@ -134,45 +153,8 @@
         симплекс-методом.
     </p>
     {% endif %}
-    {% endif %}
-
-    <h2>{{ '7' if report.show_sensitivity else '6' }}. Вывод</h2>
-    <p>{{ report.conclusion_text }}</p>
-    {% if report.sensitivity and report.sensitivity.verdict %}
-    <p>{{ report.sensitivity.verdict }}</p>
-    {% endif %}
-
-    <h2>{{ '8' if report.show_sensitivity else '7' }}. Ход вычислений (первые 50 шагов)</h2>
-    {% if trace %}
-    <table>
-        <thead>
-            <tr>
-                <th>Тип</th><th>Из</th><th>В</th><th>Было</th><th>Стало</th><th>Шаги</th>
-            </tr>
-        </thead>
-        <tbody>
-        {% for row in trace %}
-            <tr>
-                <td>{{ row.get('type') or '—' }}</td>
-                <td>
-                    {%- if row.get('from_point') -%}
-                        {{ row.get('from_point') }}
-                    {%- elif row.get('x1') is not none -%}
-                        ({{ row.get('x1') }}, {{ row.get('x2') }})
-                    {%- else -%}
-                        —
-                    {%- endif -%}
-                </td>
-                <td>{{ row.get('to_point') or '—' }}</td>
-                <td>{{ row.get('value_before') if row.get('value_before') is not none else (row.get('F') if row.get('F') is not none else '—') }}</td>
-                <td>{{ row.get('value_after') if row.get('value_after') is not none else '—' }}</td>
-                <td>{{ row.get('step_sizes') or '—' }}</td>
-            </tr>
-        {% endfor %}
-        </tbody>
-    </table>
     {% else %}
-    <p class="muted">Трассировка пуста.</p>
+    <p>{{ report.conclusion_text }}</p>
     {% endif %}
 
     {% if plot_base64 %}

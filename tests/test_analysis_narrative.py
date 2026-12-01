@@ -10,8 +10,10 @@ COEFFS = {
     'c1': 1.0,
     'c2': 3.0,
     'constraints': [
-        {'a1': 0.02, 'a2': 0.04, 'b': 24.0},
-        {'a1': 0.1, 'a2': 0.4, 'b': 160.0},
+        {'a1': 0.02, 'a2': 0.04, 'b': 24.0,
+         'name': 'Время работы оборудования', 'unit': 'ч'},
+        {'a1': 0.1, 'a2': 0.4, 'b': 160.0,
+         'name': 'Специальный материал', 'unit': 'кг'},
     ],
 }
 
@@ -102,11 +104,17 @@ def test_pdf_report_sensitivity_can_be_disabled(app):
     assert 'Анализ чувствительности' not in hide_html
     assert 'Теневая цена часа оборудования' not in hide_html
     assert '6. Вывод' in hide_html
+    assert 'Ход вычислений' not in hide_html
+    assert '(x1)' not in hide_html
+    assert '0.02 ч' in hide_html and '160 кг' in hide_html
+    assert 'Время работы оборудования' in hide_html
+    assert 'Специальный материал' in hide_html
 
-    assert 'Анализ чувствительности' in show_html
+    assert '6. Анализ чувствительности' not in show_html
     assert 'Теневая цена часа оборудования' in show_html
     assert 'структура плана изменилась' in show_html
-    assert '7. Вывод' in show_html
+    assert '6. Вывод' in show_html
+    assert 'Ход вычислений' not in show_html
 
 
 def test_pdf_route_accepts_sensitivity_flag(auth_client):
@@ -138,4 +146,5 @@ def test_analysis_page_has_import_and_export(auth_client):
     assert 'analysis-export-buttons' in page
     assert 'Сохранить сессию (CSV)' in page
     assert 'Скачать график (PNG)' in page
-    assert 'Скачать отчёт с анализом (PDF)' in page
+    assert 'Скачать отчёт (PDF)' in page
+    assert 'Изменение дохода от продажи каждого изделия' in page

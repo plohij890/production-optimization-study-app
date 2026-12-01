@@ -260,7 +260,6 @@ def export_pdf():
             delta_income=delta_income,
             modernization_cost=modernization_cost,
         ),
-        trace=report_service.trace_rows(run),
         plot_base64=payload.get('plot_base64'),
     )
     try:
