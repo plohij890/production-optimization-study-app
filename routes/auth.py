@@ -26,6 +26,10 @@ def register():
         if len(password) < 6:
             flash('Пароль должен быть не менее 6 символов', 'error')
             return redirect(url_for('auth.register'))
+        confirm = request.form.get('confirm_password')
+        if confirm is not None and password != confirm:
+            flash('Пароли не совпадают', 'error')
+            return redirect(url_for('auth.register'))
         if User.query.filter_by(username=username).first():
             flash('Логин уже занят', 'error')
             return redirect(url_for('auth.register'))

@@ -209,3 +209,97 @@ tr:hover { background: var(--bg-secondary); }
 .resource-table input { max-width: 160px; }
 
 .actions { display: flex; gap: 10px; margin-bottom: 20px; }
+
+/* --- Формы авторизации и регистрации --- */
+.auth-page {
+    display: flex;
+    justify-content: center;
+    padding: 48px 24px 64px;
+}
+.auth-card {
+    width: 100%;
+    max-width: 420px;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 32px;
+    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
+}
+.auth-title {
+    margin: 0 0 24px;
+    font-size: 24px;
+    font-weight: 700;
+    text-align: center;
+}
+.auth-field { margin-bottom: 18px; }
+.auth-field > label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-muted);
+}
+.auth-field input[type="text"],
+.auth-field input[type="password"] {
+    width: 100%;
+    max-width: none;
+    padding: 11px 14px;
+    font-size: 15px;
+    border-radius: 8px;
+}
+.auth-field input:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
+}
+.auth-field input.is-invalid {
+    border-color: #DC2626;
+}
+.auth-field input.is-invalid:focus {
+    box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.18);
+}
+
+.password-wrap { position: relative; }
+.password-wrap input { padding-right: 46px; }
+.toggle-password {
+    position: absolute;
+    top: 50%;
+    right: 6px;
+    transform: translateY(-50%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--text-muted);
+}
+.toggle-password:hover { background: var(--border); color: var(--text); }
+.toggle-password svg { width: 19px; height: 19px; display: block; }
+.toggle-password .icon-eye-off { display: none; }
+.toggle-password.is-visible .icon-eye { display: none; }
+.toggle-password.is-visible .icon-eye-off { display: block; }
+
+.auth-form button[type="submit"] {
+    width: 100%;
+    margin-top: 6px;
+    padding: 12px 16px;
+    font-size: 15px;
+    border-radius: 8px;
+}
+.auth-error {
+    margin: 0 0 12px;
+    padding: 10px 12px;
+    border-radius: 6px;
+    background: #FEE2E2;
+    color: #991B1B;
+    font-size: 13px;
+}
+.auth-error[hidden] { display: none; }
+[data-theme="dark"] .auth-error {
+    background: rgba(220, 38, 38, 0.18);
+    color: #FCA5A5;
+}

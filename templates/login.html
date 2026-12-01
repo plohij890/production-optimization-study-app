@@ -1,8 +1,22 @@
 {% extends "base.html" %}
+{% block title %}Авторизация{% endblock %}
 {% block content %}
-<form method="post" action="{{ url_for('auth.login', next=request.args.get('next')) }}">
-  <input name="username" placeholder="Логин" required>
-  <input name="password" type="password" placeholder="Пароль" required>
-  <button type="submit">Войти</button>
-</form>
+<div class="auth-page">
+  <div class="auth-card">
+    <h1 class="auth-title">Авторизация</h1>
+    <form method="post" class="auth-form" action="{{ url_for('auth.login', next=request.args.get('next')) }}">
+      <div class="auth-field">
+        <label for="login-username">Логин</label>
+        <input type="text" id="login-username" name="username"
+               autocomplete="username" required autofocus>
+      </div>
+      <div class="auth-field">
+        <label for="login-password">Пароль</label>
+        <input type="password" id="login-password" name="password"
+               autocomplete="current-password" required>
+      </div>
+      <button type="submit">Войти</button>
+    </form>
+  </div>
+</div>
 {% endblock %}
