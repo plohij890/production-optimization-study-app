@@ -8,13 +8,18 @@ from solver.report import build_report
 class ReportService:
     """Собирает контекст отчёта по сохранённому запуску."""
 
-    def build(self, run):
+    def build(self, run, include_sensitivity=True, delta_equip=-10.0,
+              delta_income=None, modernization_cost=None):
         """Возвращает описание метода, результата и проверок ограничений."""
         result = run.to_result()
         point = [result.x1 or 0.0, result.x2 or 0.0]
         value = result.best_value if result.best_value is not None else 0.0
         return build_report(
-            run.method, run.get_coeffs(), point, value, run.get_params())
+            run.method, run.get_coeffs(), point, value, run.get_params(),
+            include_sensitivity=include_sensitivity,
+            delta_equip=delta_equip,
+            delta_income=delta_income,
+            modernization_cost=modernization_cost)
 
     @staticmethod
     def trace_rows(run, limit=50):

@@ -108,33 +108,25 @@
     <p class="muted">Ограничения не заданы.</p>
     {% endif %}
 
+    {% if report.show_sensitivity %}
     <h2>6. Анализ чувствительности</h2>
     {% if report.sensitivity %}
     {% set sens = report.sensitivity %}
     <p>Базовое значение целевой функции: <strong>{{ num(sens.base_F) }} ден. ед.</strong></p>
     {% if sens.equipment %}
-    <p>
-        <strong>а) Сокращение времени изготовления на 10 %.</strong>
-        Оптимальное значение F составит {{ num(sens.equipment.F_new) }} ден. ед.,
-        изменение — {{ num(sens.equipment.gain) }} ден. ед. в день.
-        Теневая цена часа оборудования равна {{ num(sens.equipment.shadow_price) }} ден. ед./ч.
-        Допустимая стоимость модернизации, которая окупится за 100 дней работы,
-        составляет {{ num(sens.equipment.allowed_cost_100) }} ден. ед.
-    </p>
+    <p><strong>а)</strong> {{ sens.equipment.text }}</p>
     {% endif %}
     {% if sens.income_plus %}
-    <p>
-        <strong>б) Увеличение {{ 'затрат' if direction == 'min' else 'дохода' }} на 10 %.</strong>
-        Оптимальное значение F составит {{ num(sens.income_plus.F_new) }} ден. ед.
-        (изменение {{ num(sens.income_plus.gain) }} ден. ед. в день).
-    </p>
+    <p><strong>б)</strong> {{ sens.income_plus.text }}</p>
     {% endif %}
     {% if sens.income_minus %}
-    <p>
-        <strong>в) Уменьшение {{ 'затрат' if direction == 'min' else 'дохода' }} на 10 %.</strong>
-        Оптимальное значение F составит {{ num(sens.income_minus.F_new) }} ден. ед.
-        (изменение {{ num(sens.income_minus.gain) }} ден. ед. в день).
-    </p>
+    <p><strong>в)</strong> {{ sens.income_minus.text }}</p>
+    {% endif %}
+    {% if sens.income %}
+    <p><strong>б)</strong> {{ sens.income.text }}</p>
+    {% endif %}
+    {% if not sens.equipment and not sens.income and not sens.income_plus and not sens.income_minus %}
+    <p class="muted">Изменения условий не заданы.</p>
     {% endif %}
     {% else %}
     <p class="muted">
@@ -142,11 +134,15 @@
         симплекс-методом.
     </p>
     {% endif %}
+    {% endif %}
 
-    <h2>7. Вывод</h2>
+    <h2>{{ '7' if report.show_sensitivity else '6' }}. Вывод</h2>
     <p>{{ report.conclusion_text }}</p>
+    {% if report.sensitivity and report.sensitivity.verdict %}
+    <p>{{ report.sensitivity.verdict }}</p>
+    {% endif %}
 
-    <h2>8. Ход вычислений (первые 50 шагов)</h2>
+    <h2>{{ '8' if report.show_sensitivity else '7' }}. Ход вычислений (первые 50 шагов)</h2>
     {% if trace %}
     <table>
         <thead>

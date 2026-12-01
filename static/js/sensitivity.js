@@ -1,3 +1,6 @@
+let analysisRunId = null;
+let analysisRunCoeffs = null;
+
 function bindRange(inputId, labelId) {
     const input = document.getElementById(inputId);
     const label = document.getElementById(labelId);
@@ -23,6 +26,54 @@ function methodCaption(method) {
     return label;
 }
 
+function applyMethodParams(method, params) {
+    if (!params) return;
+    if (method === 'grid') {
+        if (params.h != null) document.getElementById('h').value = params.h;
+        return;
+    }
+    if (method === 'hooke') {
+        const x0 = params.x0 || [0, 0];
+        document.getElementById('x1_0').value = x0[0] != null ? x0[0] : 0;
+        document.getElementById('x2_0').value = x0[1] != null ? x0[1] : 0;
+        if (params.h0 != null) document.getElementById('h0').value = params.h0;
+        if (params.alpha != null) document.getElementById('alpha').value = params.alpha;
+        if (params.eps != null) document.getElementById('eps').value = params.eps;
+    }
+}
+
+function restoreAnalysisRun() {
+    const raw = sessionStorage.getItem('loadedAnalysisRun');
+    if (!raw) return false;
+
+    try {
+        const run = JSON.parse(raw);
+        sessionStorage.removeItem('loadedAnalysisRun');
+
+        if (run.coeffs && typeof saveTaskCoeffs === 'function') {
+            saveTaskCoeffs(run.coeffs);
+        }
+        analysisRunId = run.id || null;
+        analysisRunCoeffs = run.coeffs ? JSON.stringify(run.coeffs) : null;
+
+        setMethod(run.method || 'simplex');
+        applyMethodParams(run.method, run.method_params || {});
+
+        const hidden = document.getElementById('analysis-run-id');
+        if (hidden) hidden.value = analysisRunId || '';
+        return true;
+    } catch (error) {
+        console.error('Не удалось восстановить сессию анализа', error);
+        return false;
+    }
+}
+
+function currentAnalysisRunId() {
+    const hidden = document.getElementById('analysis-run-id');
+    if (analysisRunId) return analysisRunId;
+    return hidden && hidden.value ? Number(hidden.value) : null;
+}
+
 async function recalculate() {
     const coeffs = typeof loadTaskCoeffs === 'function' ? loadTaskCoeffs() : null;
     if (!coeffs) {
@@ -42,6 +93,11 @@ async function recalculate() {
         modernization_cost: Number.isFinite(cost) && cost > 0 ? cost : null
     };
 
+    const coeffsKey = JSON.stringify(coeffs);
+    if (analysisRunId && analysisRunCoeffs === coeffsKey) {
+        payload.base_run_id = analysisRunId;
+    }
+
     setBusy(true);
     try {
         const response = await fetch('/api/sensitivity', {
@@ -54,6 +110,13 @@ async function recalculate() {
         if (!response.ok) {
             alert('Ошибка API (' + response.status + '): ' + (data.error || 'неизвестно'));
             return;
+        }
+
+        if (data.base_run_id) {
+            analysisRunId = data.base_run_id;
+            analysisRunCoeffs = coeffsKey;
+            const hidden = document.getElementById('analysis-run-id');
+            if (hidden) hidden.value = analysisRunId;
         }
 
         document.getElementById('results').hidden = false;
@@ -86,6 +149,17 @@ function displayResults(data, method) {
         <p>Срок окупаемости:
             ${payback != null ? payback.toFixed(2) + ' дн.' : 'не рассчитан'}</p>
     `;
+
+    const summaryBox = document.getElementById('sensitivity-summary');
+    if (summaryBox) {
+        if (data.summary) {
+            summaryBox.hidden = false;
+            summaryBox.innerHTML = `<h4>Вывод словами</h4><p>${data.summary}</p>`;
+        } else {
+            summaryBox.hidden = true;
+            summaryBox.innerHTML = '';
+        }
+    }
 
     document.getElementById('result').innerHTML = `
         <table>
@@ -144,6 +218,37 @@ function renderPlotComparison(data) {
     );
 }
 
+function exportAnalysis(format) {
+    const runId = currentAnalysisRunId();
+    if (!runId) {
+        alert('Сначала загрузите решение или выполните пересчёт.');
+        return;
+    }
+
+    if (format === 'png') {
+        exportPlotAsPng('plot-comparison', `analysis_${runId}.png`);
+        return;
+    }
+    window.location.href = `/api/export/${runId}.${format}`;
+}
+
+function exportAnalysisPdf() {
+    const runId = currentAnalysisRunId();
+    if (!runId) {
+        alert('Сначала загрузите решение или выполните пересчёт.');
+        return;
+    }
+
+    const cost = parseFloat(document.getElementById('modernization-cost').value);
+    exportRunPdf(runId, {
+        containerId: 'plot-comparison',
+        includeSensitivity: true,
+        deltaEquip: parseFloat(document.getElementById('delta-equip').value),
+        deltaIncome: parseFloat(document.getElementById('delta-income').value),
+        modernizationCost: Number.isFinite(cost) && cost > 0 ? cost : null
+    });
+}
+
 async function loadHistory() {
     try {
         const response = await fetch('/api/sensitivity/history');
@@ -182,6 +287,11 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    const restored = restoreAnalysisRun();
     renderTaskSummary(loadTaskCoeffs());
     loadHistory();
+
+    if (restored) {
+        recalculate();
+    }
 });
