@@ -231,6 +231,16 @@ def export_pdf():
     if not run_id:
         raise ValueError("run_id обязателен")
 
+    include_sensitivity = bool(payload.get('include_sensitivity'))
+    delta_equip = request_number(payload, 'delta_equip', -10.0)
+    delta_income = None
+    if payload.get('delta_income') not in (None, ''):
+        delta_income = request_number(payload, 'delta_income', 0.0)
+    modernization_cost = None
+    if payload.get('modernization_cost') not in (None, ''):
+        modernization_cost = request_number(
+            payload, 'modernization_cost', 0.0)
+
     run = history_service.get_own(current_user, run_id)
     if run is None:
         return jsonify({"error": "Доступ запрещён"}), 403
@@ -243,8 +253,13 @@ def export_pdf():
         res_x1=run.result_x1,
         res_x2=run.result_x2,
         res_f=run.result_F,
-        report=report_service.build(run),
-        trace=report_service.trace_rows(run),
+        report=report_service.build(
+            run,
+            include_sensitivity=include_sensitivity,
+            delta_equip=delta_equip,
+            delta_income=delta_income,
+            modernization_cost=modernization_cost,
+        ),
         plot_base64=payload.get('plot_base64'),
     )
     try:

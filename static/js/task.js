@@ -16,6 +16,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (meta && meta.human) {
                 meta.human.objective = objective;
                 saveTaskCoeffs(null, meta);
+                if (typeof buildModel === 'function') buildModel();
             }
         });
     });
@@ -49,4 +50,10 @@ function restoreTaskForm() {
         setFormValue(`res-${index}-u1`, resource.usage1);
         setFormValue(`res-${index}-u2`, resource.usage2);
     });
+
+    if (meta.model && meta.model.latex) {
+        renderModelPreview(meta.model.latex, meta.model.model_text);
+    } else if (typeof buildModel === 'function') {
+        buildModel();
+    }
 }

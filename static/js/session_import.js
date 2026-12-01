@@ -1,4 +1,4 @@
-async function importSessionFile(input) {
+async function importSessionFile(input, target = 'solve') {
     const file = input && input.files ? input.files[0] : null;
     if (!file) {
         alert('Выберите CSV-файл сессии.');
@@ -33,15 +33,30 @@ async function importSessionFile(input) {
         return;
     }
 
+    if (target === 'analysis') {
+        sessionStorage.setItem('loadedAnalysisRun', JSON.stringify(data));
+        window.location.href = '/analysis';
+        return;
+    }
+
     sessionStorage.setItem('loadedRun', JSON.stringify(data));
     window.location.href = '/solve';
 }
 
 document.addEventListener('DOMContentLoaded', () => {
     const input = document.getElementById('session-file');
-    if (!input) return;
+    if (input) {
+        input.addEventListener('change', () => {
+            if (input.files && input.files[0]) importSessionFile(input, 'solve');
+        });
+    }
 
-    input.addEventListener('change', () => {
-        if (input.files && input.files[0]) importSessionFile(input);
-    });
+    const analysisInput = document.getElementById('analysis-session-file');
+    if (analysisInput) {
+        analysisInput.addEventListener('change', () => {
+            if (analysisInput.files && analysisInput.files[0]) {
+                importSessionFile(analysisInput, 'analysis');
+            }
+        });
+    }
 });

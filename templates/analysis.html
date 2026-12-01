@@ -13,6 +13,15 @@
     {% include "_method_tabs.html" %}
 </div>
 
+<div class="card">
+    <h3>Загрузить сохранённую сессию</h3>
+    <p class="text-muted">Выберите CSV-файл, сохранённый ранее кнопкой
+       «Сохранить сессию». Задача и параметры метода восстановятся, решение
+       будет загружено для анализа, а отчёт по нему можно будет скачать
+       в CSV, PNG и PDF.</p>
+    <input type="file" id="analysis-session-file" accept=".csv,text/csv">
+</div>
+
 <form id="sensitivity-form" class="card">
     <h3>Параметры анализа</h3>
     <p class="text-muted">Эти параметры общие: они применяются к любому выбранному методу.</p>
@@ -26,10 +35,11 @@
     </fieldset>
 
     <fieldset>
-        <legend>Изменение коэффициентов целевой функции</legend>
+        <legend>Изменение дохода от продажи каждого изделия</legend>
         <input type="range" id="delta-income" min="-50" max="50" step="5" value="0">
         <span id="delta-income-label">0%</span>
-        <p class="text-muted">На сколько процентов изменятся коэффициенты c1 и c2.</p>
+        <p class="text-muted">На сколько процентов изменится доход от продажи
+           каждого изделия (коэффициенты c1 и c2).</p>
     </fieldset>
 
     <fieldset>
@@ -48,8 +58,17 @@
 <div id="results" class="card" hidden>
     <h3>Результаты пересчёта</h3>
     <div id="sensitivity-info"></div>
+    <div id="sensitivity-summary" class="conclusion-box" hidden></div>
     <div id="plot-comparison" style="width:100%;height:600px"></div>
     <div id="result"></div>
+    <p class="text-muted">Кнопки ниже сохраняют базовое решение. В PDF-отчёт
+       дополнительно включается анализ чувствительности с выводами.</p>
+    <div id="analysis-export-buttons" class="mt-20">
+        <button onclick="exportAnalysis('csv')">Сохранить сессию (CSV)</button>
+        <button onclick="exportAnalysis('png')">Скачать график (PNG)</button>
+        <button onclick="exportAnalysisPdf()">Скачать отчёт (PDF)</button>
+    </div>
+    <input type="hidden" id="analysis-run-id">
 </div>
 
 <div id="history" class="card"></div>
@@ -59,6 +78,8 @@
 <script src="{{ url_for('static', filename='js/api.js') }}"></script>
 <script src="{{ url_for('static', filename='js/task_state.js') }}"></script>
 <script src="{{ url_for('static', filename='js/plot_utils.js') }}"></script>
+<script src="{{ url_for('static', filename='js/export.js') }}"></script>
 <script src="{{ url_for('static', filename='js/method_controls.js') }}"></script>
+<script src="{{ url_for('static', filename='js/session_import.js') }}"></script>
 <script src="{{ url_for('static', filename='js/sensitivity.js') }}"></script>
 {% endblock %}

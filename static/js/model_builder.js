@@ -69,7 +69,10 @@ async function buildModel() {
         }
 
         renderModelPreview(data.latex, data.model_text);
-        saveTaskCoeffs(data.coeffs, { human });
+        saveTaskCoeffs(data.coeffs, {
+            human,
+            model: { latex: data.latex, model_text: data.model_text }
+        });
         return data.coeffs;
     } catch (error) {
         console.error(error);

@@ -41,48 +41,75 @@ function drawSimplexFromRun(run) {
     if (controls) controls.style.display = 'block';
 }
 
+function rememberRun(run) {
+    try {
+        sessionStorage.setItem('lastSolveRun', JSON.stringify(run));
+    } catch (error) {
+        console.error('Не удалось сохранить последний расчёт', error);
+    }
+}
+
+function applyRun(run) {
+    const coeffs = run.coeffs || {};
+    const params = run.method_params || {};
+    const method = run.method || 'simplex';
+
+    if (typeof saveTaskCoeffs === 'function') {
+        saveTaskCoeffs(coeffs);
+    }
+
+    selectMethod(method);
+
+    if (method === 'grid') {
+        document.getElementById('h').value = params.h != null ? params.h : 10;
+    } else if (method === 'hooke') {
+        const x0 = params.x0 || [0, 0];
+        document.getElementById('x1_0').value = x0[0] != null ? x0[0] : 0;
+        document.getElementById('x2_0').value = x0[1] != null ? x0[1] : 0;
+        document.getElementById('h0').value = params.h0 != null ? params.h0 : 100;
+        document.getElementById('alpha').value = params.alpha != null ? params.alpha : 0.5;
+        document.getElementById('eps').value = params.eps != null ? params.eps : 0.001;
+    }
+
+    document.getElementById('res-x1').innerText = run.result_x1 != null ? run.result_x1.toFixed(2) : '—';
+    document.getElementById('res-x2').innerText = run.result_x2 != null ? run.result_x2.toFixed(2) : '—';
+    document.getElementById('res-f').innerText = run.result_F != null ? run.result_F.toFixed(2) : '—';
+    document.getElementById('run-id').value = run.id;
+
+    if (run.trace) {
+        if (method === 'grid') drawGridFromRun(run);
+        else if (method === 'hooke') drawHookeFromRun(run);
+        else drawSimplexFromRun(run);
+    }
+    return true;
+}
+
 function restoreFromSession() {
     const raw = sessionStorage.getItem('loadedRun');
-    if (!raw) return false;
+    if (raw) {
+        try {
+            const run = JSON.parse(raw);
+            sessionStorage.removeItem('loadedRun');
+            rememberRun(run);
+            return applyRun(run);
+        } catch (error) {
+            console.error('Не удалось восстановить сессию', error);
+            return false;
+        }
+    }
+
+    const last = sessionStorage.getItem('lastSolveRun');
+    if (!last) return false;
 
     try {
-        const run = JSON.parse(raw);
-        sessionStorage.removeItem('loadedRun');
-
-        const coeffs = run.coeffs || {};
-        const params = run.method_params || {};
-        const method = run.method || 'simplex';
-
-        if (typeof saveTaskCoeffs === 'function') {
-            saveTaskCoeffs(coeffs);
+        const run = JSON.parse(last);
+        const current = typeof loadTaskCoeffs === 'function' ? loadTaskCoeffs() : null;
+        if (current && JSON.stringify(current) !== JSON.stringify(run.coeffs)) {
+            return false;
         }
-
-        selectMethod(method);
-
-        if (method === 'grid') {
-            document.getElementById('h').value = params.h != null ? params.h : 10;
-        } else if (method === 'hooke') {
-            const x0 = params.x0 || [0, 0];
-            document.getElementById('x1_0').value = x0[0] != null ? x0[0] : 0;
-            document.getElementById('x2_0').value = x0[1] != null ? x0[1] : 0;
-            document.getElementById('h0').value = params.h0 != null ? params.h0 : 100;
-            document.getElementById('alpha').value = params.alpha != null ? params.alpha : 0.5;
-            document.getElementById('eps').value = params.eps != null ? params.eps : 0.001;
-        }
-
-        document.getElementById('res-x1').innerText = run.result_x1 != null ? run.result_x1.toFixed(2) : '—';
-        document.getElementById('res-x2').innerText = run.result_x2 != null ? run.result_x2.toFixed(2) : '—';
-        document.getElementById('res-f').innerText = run.result_F != null ? run.result_F.toFixed(2) : '—';
-        document.getElementById('run-id').value = run.id;
-
-        if (run.trace) {
-            if (method === 'grid') drawGridFromRun(run);
-            else if (method === 'hooke') drawHookeFromRun(run);
-            else drawSimplexFromRun(run);
-        }
-        return true;
+        return applyRun(run);
     } catch (error) {
-        console.error('Не удалось восстановить сессию', error);
+        console.error('Не удалось восстановить последний расчёт', error);
         return false;
     }
 }
@@ -123,6 +150,17 @@ async function solve() {
     document.getElementById('res-x2').innerText = result.best_point[1].toFixed(2);
     document.getElementById('res-f').innerText = result.best_value.toFixed(2);
     document.getElementById('run-id').value = responseData.run_id;
+
+    rememberRun({
+        id: responseData.run_id,
+        method,
+        method_params: collectMethodParams(method),
+        coeffs,
+        result_x1: result.best_point[0],
+        result_x2: result.best_point[1],
+        result_F: result.best_value,
+        trace: result.trace
+    });
 
     const simplexControls = document.getElementById('simplex-controls');
 

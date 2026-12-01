@@ -6,17 +6,18 @@ function exportPlotAsPng(containerId, filename) {
       });
 }
 
-async function exportRunPdf(runId) {
+async function exportRunPdf(runId, options = {}) {
     if (!runId) {
         alert('Сначала выполните расчёт: сохранять в PDF пока нечего.');
         return;
     }
 
+    const containerId = options.containerId || 'plot';
     let plotBase64 = null;
-    const plot = document.getElementById('plot');
+    const plot = document.getElementById(containerId);
     if (plot && plot.data) {
         try {
-            plotBase64 = await Plotly.toImage('plot', {
+            plotBase64 = await Plotly.toImage(containerId, {
                 format: 'png', width: 1000, height: 650
             });
         } catch (error) {
@@ -24,11 +25,19 @@ async function exportRunPdf(runId) {
         }
     }
 
+    const payload = { run_id: Number(runId), plot_base64: plotBase64 };
+    if (options.includeSensitivity) {
+        payload.include_sensitivity = true;
+        payload.delta_equip = options.deltaEquip;
+        payload.delta_income = options.deltaIncome;
+        payload.modernization_cost = options.modernizationCost;
+    }
+
     try {
         const response = await fetch('/api/export/pdf', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ run_id: Number(runId), plot_base64: plotBase64 })
+            body: JSON.stringify(payload)
         });
 
         if (!response.ok) {
