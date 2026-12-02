@@ -1,0 +1,51 @@
+# Blueprint для Render: https://render.com/docs/blueprint-spec
+# Деплой: Render Dashboard -> New -> Blueprint -> выбрать этот репозиторий.
+services:
+  - type: web
+    name: opr-optimization
+    runtime: python
+    plan: free
+    region: frankfurt
+    branch: main
+    autoDeploy: true
+
+    # Сборка: зависимости + проверка PDF (не валит сборку, только пишет в лог).
+    buildCommand: pip install --upgrade pip && pip install -r requirements.txt && python -m scripts.check_pdf
+
+    # Миграции и демо-данные -> сервер. SQLite лежит в instance/app.db.
+    startCommand: flask db upgrade && python -m scripts.seed_db && gunicorn wsgi:app --bind 0.0.0.0:$PORT --workers 2 --timeout 120 --access-logfile -
+
+    healthCheckPath: /health
+
+    envVars:
+      - key: FLASK_APP
+        value: wsgi:app
+      - key: PYTHONUNBUFFERED
+        value: "1"
+      # Секрет генерируется Render при первом деплое и хранится в сервисе.
+      - key: SECRET_KEY
+        generateValue: true
+
+# ---------------------------------------------------------------------------
+# SQLite на бесплатном тарифе: файловая система эфемерная.
+# База, пользователи и расчёты переживут "засыпание", но НЕ переживут
+# редеплой/рестарт: instance/app.db создастся заново, миграции и seed
+# выполнятся при старте. Если нужны постоянные данные — либо Render Postgres
+# (DATABASE_URL), либо платный persistent disk:
+#
+#    disk:
+#      name: data
+#      mountPath: /var/data
+#      sizeGB: 1
+#
+#    envVars:
+#      - key: DATABASE_URL
+#        value: sqlite:////var/data/app.db
+#
+# ---------------------------------------------------------------------------
+# PDF (WeasyPrint). В нативном рантайме Render есть libvips, который тянет
+# Pango, поэтому PDF обычно работает. Если в логе сборки появилось
+# "[WARN] PDF недоступен" — переключитесь на Docker-вариант (Dockerfile в
+# корне): замените runtime: python на runtime: docker и удалите строки
+# buildCommand/startCommand выше.
+# ---------------------------------------------------------------------------

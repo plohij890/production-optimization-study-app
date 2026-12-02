@@ -72,6 +72,7 @@ PDF недоступен, а остальные функции продолжа�
 
 Python 3, Flask 3, Flask-SQLAlchemy, Flask-Migrate, Flask-Login, SQLite,
 NumPy, WeasyPrint (PDF), pytest. Интерфейс — Jinja2, Plotly, MathJax.
+В продакшене приложение запускается через Gunicorn (`wsgi.py`).
 
 Алгоритмы оптимизации реализованы самостоятельно, без SciPy.
 
@@ -79,7 +80,8 @@ NumPy, WeasyPrint (PDF), pytest. Интерфейс — Jinja2, Plotly, MathJax.
 
 ```
 app.py               точка входа, фабрика create_app()
-config.py            конфигурация (SQLite, SECRET_KEY)
+wsgi.py              WSGI-точка входа для gunicorn
+config.py            конфигурация (SQLite/DATABASE_URL, SECRET_KEY)
 extensions.py        db, migrate, login_manager
 models.py            User, Run, SensitivityResult
 routes/              blueprint'и: main (страницы), auth, api
@@ -96,7 +98,9 @@ templates/           HTML-шаблоны
 static/              CSS и JS (графики, экспорт, работа с API)
 tests/               тесты pytest
 migrations/          миграции Alembic
-scripts/             seed_db.py, list_tables.py
+scripts/             seed_db.py, list_tables.py, check_pdf.py
+render.yaml          Blueprint для деплоя на Render
+Dockerfile           запасной Docker-вариант (нужен только для PDF)
 ```
 
 ## Установка и запуск
@@ -135,9 +139,82 @@ scripts/             seed_db.py, list_tables.py
 
    Приложение будет доступно по адресу <http://127.0.0.1:5000>.
 
+   На Windows шаги 1–3 можно выполнить одним действием: запустить `start.bat`.
+   Скрипт создаёт `env`, ставит зависимости, применяет миграции, заполняет
+   демо-данные, прогоняет тесты и открывает браузер.
+
 База данных (`instance/app.db`) в репозиторий не входит: каталог `instance/`
 и файлы `*.db` исключены через `.gitignore`, схема восстанавливается командой
 `flask db upgrade`.
+
+## Деплой на Render
+
+Проект подготовлен под нативный Python-рантайм Render: есть `wsgi.py`,
+`render.yaml`, `.python-version` и `gunicorn` в зависимостях.
+
+1. Запушьте репозиторий на GitHub.
+2. В Render Dashboard выберите **New → Blueprint** и укажите репозиторий.
+   Render найдёт `render.yaml` и создаст веб-сервис.
+3. `SECRET_KEY` Render сгенерирует сам, версия Python (`3.12.11`) задана в
+   `.python-version`.
+4. После деплоя приложение доступно по адресу `https://<имя>.onrender.com`,
+   проверка живости — `/health`.
+
+`render.yaml` задаёт:
+
+- сборку: `pip install -r requirements.txt` и проверку PDF
+  (`python -m scripts.check_pdf`);
+- старт: `flask db upgrade` → `python -m scripts.seed_db` → `gunicorn wsgi:app`;
+- health check `/health`, план free, регион Frankfurt.
+
+### Переменные окружения
+
+| Переменная | Назначение |
+| --- | --- |
+| `SECRET_KEY` | ключ подписи сессий; в Blueprint генерируется автоматически |
+| `FLASK_APP` | `wsgi:app` — чтобы `flask db upgrade` находил приложение |
+| `DATABASE_URL` | необязательно; по умолчанию SQLite `instance/app.db` |
+
+### База данных
+
+SQLite на бесплатном тарифе эфемерна: при редеплое или рестарте
+`instance/app.db` создаётся заново, миграции и демо-данные применяются при
+старте. Для постоянного хранения нужен платный persistent disk:
+
+```yaml
+    disk:
+      name: data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: DATABASE_URL
+        value: sqlite:////var/data/app.db
+```
+
+Либо можно перейти на Render Postgres и указать его `DATABASE_URL`
+(дополнительно понадобится `psycopg2-binary` в `requirements.txt`).
+
+### PDF на Render
+
+В нативном рантайме Render предустановлен `libvips`, который тянет за собой
+Pango, поэтому WeasyPrint обычно работает без Docker. Проверка выполняется на
+этапе сборки: в логе будет `[OK] PDF работает` или `[WARN] PDF недоступен`.
+Во втором случае приложение продолжит работать, но экспорт в PDF будет
+отдавать 503 — тогда переключитесь на Docker:
+
+1. в `render.yaml` замените `runtime: python` на `runtime: docker`;
+2. удалите `buildCommand` и `startCommand` (Docker использует `CMD`);
+3. запушьте изменения и синхронизируйте Blueprint.
+
+Готовый `Dockerfile` уже лежит в корне: он ставит библиотеки Pango и шрифты
+с кириллицей.
+
+### Ограничения бесплатного тарифа
+
+- сервис «засыпает» через ~15 минут без запросов, первый запрос после этого
+  обрабатывается 30–60 секунд;
+- 512 МБ RAM;
+- без persistent disk данные теряются при редеплое.
 
 ## Тестирование
 
