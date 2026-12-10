@@ -21,6 +21,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         renderGridPlot(run, 'plot', coeffs);
     } else if (run.method === 'hooke') {
         renderHookePlot(run, 'plot', coeffs);
+        renderHookeSteps(run.trace, 'hooke-steps');
     } else if (run.method === 'simplex') {
         run.coeffs = coeffs;
         renderSimplexPlot(run, 'plot');
@@ -32,7 +33,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         renderGridPlot(run, 'plot', coeffs);
     }
 
-    if (run.method !== 'simplex') {
+    if (run.method === 'grid') {
         const log = document.getElementById('trace-log');
         if (log) log.innerText = JSON.stringify(run.trace, null, 2);
     }
@@ -53,7 +54,7 @@ function showError(message) {
     if (plot) {
         plot.innerHTML = `<p class="text-muted">${message}</p>`;
     }
-    ['simplex-table', 'trace-log'].forEach(id => {
+    ['simplex-table', 'hooke-steps', 'trace-log'].forEach(id => {
         const element = document.getElementById(id);
         if (element) element.innerHTML = '';
     });
@@ -61,6 +62,8 @@ function showError(message) {
         const button = document.getElementById(id);
         if (button) button.disabled = true;
     });
-    const controls = document.getElementById('simplex-controls');
-    if (controls) controls.style.display = 'none';
+    const simplexControls = document.getElementById('simplex-controls');
+    if (simplexControls) simplexControls.style.display = 'none';
+    const hookeControls = document.getElementById('hooke-controls');
+    if (hookeControls) hookeControls.style.display = 'none';
 }

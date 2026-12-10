@@ -7,9 +7,17 @@ function clearSimplexUi() {
     if (controls) controls.style.display = 'none';
 }
 
+function clearHookeUi() {
+    const steps = document.getElementById('hooke-steps');
+    if (steps) steps.innerHTML = '';
+    const controls = document.getElementById('hooke-controls');
+    if (controls) controls.style.display = 'none';
+}
+
 function selectMethod(method) {
     setMethod(method);
     if (method !== 'simplex') clearSimplexUi();
+    if (method !== 'hooke') clearHookeUi();
 }
 
 function drawGridFromRun(run) {
@@ -27,6 +35,7 @@ function drawHookeFromRun(run) {
         best_value: run.result_F,
         trace: run.trace
     }, 'plot', run.coeffs);
+    renderHookeSteps(run.trace, 'hooke-steps');
 }
 
 function drawSimplexFromRun(run) {
@@ -167,6 +176,7 @@ async function solve() {
     try {
         if (method === 'grid') {
             clearSimplexUi();
+            clearHookeUi();
             renderGridPlot(result, 'plot', coeffs);
         } else if (method === 'hooke') {
             clearSimplexUi();
@@ -176,7 +186,9 @@ async function solve() {
                 best_value: result.best_value,
                 trace: result.trace
             }, 'plot', coeffs);
+            renderHookeSteps(result.trace, 'hooke-steps');
         } else {
+            clearHookeUi();
             result.coeffs = coeffs;
             renderSimplexPlot(result, 'plot');
             renderSimplexTable(result.trace, 'simplex-table');
